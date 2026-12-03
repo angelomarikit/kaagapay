@@ -1,13 +1,14 @@
-import { Bell, LogOut, Menu, Search } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { Bell, LogOut, Menu } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { getAdminHeaderTitle, getAdminSearchPlaceholder } from '@/layouts/adminChrome'
+import { AdminGlobalSearch } from '@/layouts/AdminGlobalSearch'
 
 export function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   const { profile, signOut } = useAuth()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const searchPlaceholder = getAdminSearchPlaceholder(pathname)
   const headerTitle = getAdminHeaderTitle(pathname)
 
@@ -17,21 +18,21 @@ export function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
         <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" onClick={onMenuClick}>
           <Menu className="h-5 w-5 text-navy" />
         </Button>
-        <Button variant="ghost" size="icon" className="hidden shrink-0 lg:inline-flex">
+        <Button variant="ghost" size="icon" className="hidden shrink-0 lg:inline-flex" onClick={onMenuClick}>
           <Menu className="h-5 w-5 text-navy" />
         </Button>
         <p className="hidden max-w-[280px] shrink-0 text-sm font-semibold text-navy xl:max-w-none">{headerTitle}</p>
-        <div className="mx-auto hidden min-w-0 max-w-xl flex-1 lg:flex">
-          <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              className="h-10 rounded-full border-slate-200 bg-slate-50 pl-9 text-sm"
-              placeholder={searchPlaceholder}
-            />
-          </div>
+        <div className="mx-auto flex min-w-0 max-w-xl flex-1">
+          <AdminGlobalSearch placeholder={searchPlaceholder} />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Button variant="ghost" size="icon" className="relative">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative"
+            title="Operations Inbox"
+            onClick={() => navigate('/admin/operations')}
+          >
             <Bell className="h-5 w-5 text-slate-600" />
             <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-brand-red" />
           </Button>

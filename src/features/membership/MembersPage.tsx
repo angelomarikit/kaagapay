@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -46,7 +46,12 @@ const emptyForm: MemberForm = {
 }
 
 export function MembersPage() {
-  const [search, setSearch] = useState('')
+  const [searchParams] = useSearchParams()
+  const initialQ = searchParams.get('q') ?? ''
+  const [search, setSearch] = useState(initialQ)
+  useEffect(() => {
+    if (initialQ) setSearch(initialQ)
+  }, [initialQ])
   const [selected, setSelected] = useState<Member | null>(null)
   const [mode, setMode] = useState<'add' | 'edit' | null>(null)
   const [form, setForm] = useState<MemberForm>(emptyForm)

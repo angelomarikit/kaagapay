@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BookOpen, CalendarDays, FileStack, Search } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -82,9 +82,14 @@ function sourceBadgeVariant(source: string | null): 'default' | 'success' | 'war
 
 export function FinanceSubPage() {
   const { section = 'general-ledger' } = useParams()
+  const [searchParams] = useSearchParams()
+  const initialQ = searchParams.get('q') ?? ''
   const cfg = meta[section] ?? meta['general-ledger']
   const [glBucket, setGlBucket] = useState('all')
-  const [glSearch, setGlSearch] = useState('')
+  const [glSearch, setGlSearch] = useState(initialQ)
+  useEffect(() => {
+    if (initialQ) setGlSearch(initialQ)
+  }, [initialQ])
 
   const { data: glData } = useQuery({
     queryKey: ['finance-gl'],

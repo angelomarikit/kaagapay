@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { homePathForUserType } from '@/features/auth/ProtectedRoute'
 import { BrandLogo } from '@/components/branding/BrandLogo'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 
@@ -66,26 +67,12 @@ export function LoginPage() {
       return
     }
 
-    await refreshProfile()
-    const { data: sessionData } = await supabase.auth.getSession()
-    const userId = sessionData.session?.user?.id
-    if (userId) {
-      const { data: prof } = await supabase.from('profiles').select('user_type').eq('id', userId).maybeSingle()
-      const userType = (prof as { user_type?: string } | null)?.user_type
-      if (userType === 'pending') {
-        navigate('/pending-approval', { replace: true })
-      } else if (userType === 'member') {
-        navigate('/member', { replace: true })
-      } else if (userType === 'driver') {
-        navigate('/driver', { replace: true })
-      } else if (userType === 'dispatcher') {
-        navigate('/dispatcher', { replace: true })
-      } else if (userType === 'encoder') {
-        navigate('/encoder', { replace: true })
-      } else {
-        navigate('/admin', { replace: true })
-      }
+    const prof = await refreshProfile()
+    if (!prof) {
+      setError('Could not load your account profile. Please try again.')
+      return
     }
+    navigate(homePathForUserType(prof.user_type), { replace: true })
   })
 
   return (

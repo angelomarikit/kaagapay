@@ -4,11 +4,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { Session, User } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+
 export type Profile = {
   id: string
   email: string | null
@@ -24,7 +27,7 @@ type AuthContextValue = {
   profile: Profile | null
   loading: boolean
   signOut: () => Promise<void>
-  refreshProfile: () => Promise<void>
+  refreshProfile: () => Promise<Profile | null>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -39,57 +42,95 @@ async function fetchProfile(userId: string): Promise<Profile | null> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [session, setSession] = useState<Session | null>(null)
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(isSupabaseConfigured)
 
-  const refreshProfile = useCallback(async () => {
-    if (!user) {
-      setProfile(null)
-      return
-    }
-    setProfile(await fetchProfile(user.id))
-  }, [user])
+  const profileRef = useRef<Profile | null>(null)
+  const reqIdRef = useRef(0)
+
+  const syncSession = useCallback(
+    async (nextSession: Session | null, options?: { forceProfile?: boolean }): Promise<Profile | null> => {
+      const reqId = ++reqIdRef.current
+      const nextUser = nextSession?.user ?? null
+
+      setSession(nextSession)
+      setUser(nextUser)
+
+      if (!nextUser) {
+        profileRef.current = null
+        setProfile(null)
+        setLoading(false)
+        queryClient.clear()
+        return null
+      }
+
+      const sameUserLoaded = profileRef.current?.id === nextUser.id
+      if (!sameUserLoaded) {
+        profileRef.current = null
+        setProfile(null)
+        setLoading(true)
+      } else if (!options?.forceProfile) {
+        setLoading(false)
+        return profileRef.current
+      }
+
+      const nextProfile = await fetchProfile(nextUser.id)
+      if (reqId !== reqIdRef.current) return profileRef.current
+
+      profileRef.current = nextProfile
+      setProfile(nextProfile)
+      setLoading(false)
+      return nextProfile
+    },
+    [queryClient],
+  )
+
+  const refreshProfile = useCallback(async (): Promise<Profile | null> => {
+    if (!isSupabaseConfigured) return null
+    const { data } = await supabase.auth.getSession()
+    return syncSession(data.session, { forceProfile: true })
+  }, [syncSession])
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setLoading(false)
-      return
-    }
+    if (!isSupabaseConfigured) return
 
     let mounted = true
 
-    supabase.auth.getSession().then(({ data }) => {
+    void supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return
-      setSession(data.session)
-      setUser(data.session?.user ?? null)
-      setLoading(false)
+      void syncSession(data.session)
     })
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession)
-      setUser(nextSession?.user ?? null)
+    const { data: sub } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return
+      if (event === 'SIGNED_OUT') {
+        void syncSession(null)
+      } else if (event === 'TOKEN_REFRESHED') {
+        void syncSession(nextSession)
+      } else {
+        void syncSession(nextSession, { forceProfile: event === 'SIGNED_IN' || event === 'USER_UPDATED' })
+      }
     })
 
     return () => {
       mounted = false
       sub.subscription.unsubscribe()
     }
-  }, [])
-
-  useEffect(() => {
-    if (!user) {
-      setProfile(null)
-      return
-    }
-    void fetchProfile(user.id).then(setProfile)
-  }, [user])
+  }, [syncSession])
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut()
+    reqIdRef.current += 1
+    profileRef.current = null
+    setSession(null)
+    setUser(null)
     setProfile(null)
-  }, [])
+    setLoading(false)
+    queryClient.clear()
+    await supabase.auth.signOut()
+  }, [queryClient])
 
   const value = useMemo(
     () => ({ session, user, profile, loading, signOut, refreshProfile }),

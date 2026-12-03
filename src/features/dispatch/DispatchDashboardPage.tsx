@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Plus } from 'lucide-react'
+import { CalendarClock, Plus, ScanLine } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -72,11 +73,24 @@ export function DispatchDashboardPage() {
     },
   })
 
+  const todayKey = new Date().toISOString().slice(0, 10)
+
+  const { data: boardingStats } = useQuery({
+    queryKey: ['dispatch-boarding-stats', todayKey],
+    queryFn: async () => {
+      const { data: statsData, error } = await supabase.rpc('dispatch_boarding_stats', { p_day: todayKey })
+      if (error) throw error
+      return statsData as { scans_today: number; passengers_boarded_today: number }
+    },
+  })
+
   const stats = {
-    today: data.filter((d) => (d as { scheduled_departure: string }).scheduled_departure?.slice(0, 10) === new Date().toISOString().slice(0, 10)).length,
+    today: data.filter((d) => (d as { scheduled_departure: string }).scheduled_departure?.slice(0, 10) === todayKey).length,
     completed: data.filter((d) => (d as { status: string }).status === 'completed').length,
     ongoing: data.filter((d) => (d as { status: string }).status === 'ongoing').length,
     scheduled: data.filter((d) => (d as { status: string }).status === 'scheduled').length,
+    boarded: boardingStats?.passengers_boarded_today ?? 0,
+    scans: boardingStats?.scans_today ?? 0,
   }
 
   const createDispatch = useMutation({
@@ -150,10 +164,18 @@ export function DispatchDashboardPage() {
         description="Schedule dispatches, run trips, and review completed trip records — under Transport & Fleet."
         icon={<CalendarClock className="h-7 w-7" />}
         actions={
-          <Button onClick={() => setShowForm((v) => !v)}>
-            <Plus className="h-4 w-4" />
-            Create Dispatch
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link to="/dispatcher">
+                <ScanLine className="h-4 w-4" />
+                Boarding scanner
+              </Link>
+            </Button>
+            <Button onClick={() => setShowForm((v) => !v)}>
+              <Plus className="h-4 w-4" />
+              Create Dispatch
+            </Button>
+          </div>
         }
       />
       {listError ? <p className="mb-4 text-sm text-red-600">{(listError as Error).message}</p> : null}
@@ -226,8 +248,10 @@ export function DispatchDashboardPage() {
         </Card>
       ) : null}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <KpiCard label="Today's Trips" value={String(stats.today)} icon={CalendarClock} />
+        <KpiCard label="QR scans today" value={String(stats.scans)} icon={ScanLine} />
+        <KpiCard label="Passengers counted" value={String(stats.boarded)} icon={ScanLine} iconClassName="bg-green-50 text-green-700" />
         <KpiCard label="Completed" value={String(stats.completed)} icon={CalendarClock} iconClassName="bg-green-50 text-green-700" />
         <KpiCard label="Ongoing" value={String(stats.ongoing)} icon={CalendarClock} iconClassName="bg-amber-50 text-amber-700" />
         <KpiCard label="Scheduled" value={String(stats.scheduled)} icon={CalendarClock} iconClassName="bg-purple-50 text-purple-700" />
@@ -244,6 +268,7 @@ export function DispatchDashboardPage() {
                 <th className="px-4 py-3 text-left">Route</th>
                 <th className="px-4 py-3 text-left">Vehicle</th>
                 <th className="px-4 py-3 text-left">Driver</th>
+                <th className="px-4 py-3 text-left">Passengers</th>
                 <th className="px-4 py-3 text-left">Status</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -251,7 +276,7 @@ export function DispatchDashboardPage() {
             <tbody>
               {data.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-slate-500">
+                  <td colSpan={7} className="px-4 py-6 text-slate-500">
                     No dispatches yet. Add vehicles, drivers, and routes (seed 014), then create a dispatch.
                   </td>
                 </tr>
@@ -261,6 +286,7 @@ export function DispatchDashboardPage() {
                     id: string
                     dispatch_number: string
                     status: string
+                    passenger_count: number | null
                     vehicles: { plate_number: string; model: string | null } | null
                     drivers: { full_name: string } | null
                     routes: { name: string } | null
@@ -273,6 +299,7 @@ export function DispatchDashboardPage() {
                         {r.vehicles?.model} ({r.vehicles?.plate_number})
                       </td>
                       <td className="px-4 py-3">{r.drivers?.full_name}</td>
+                      <td className="px-4 py-3 font-medium text-brand-blue">{r.passenger_count ?? 0}</td>
                       <td className="px-4 py-3">
                         <Badge variant={r.status === 'ongoing' ? 'warning' : r.status === 'completed' ? 'success' : 'info'}>
                           {r.status}

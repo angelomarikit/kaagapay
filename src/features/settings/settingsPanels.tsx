@@ -686,6 +686,13 @@ export function UserManagementPanel({ embedded = false }: { embedded?: boolean }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['settings-users'] }),
   })
+  const updateType = useMutation({
+    mutationFn: async (row: { id: string; user_type: string }) => {
+      const { error } = await supabase.from('profiles').update({ user_type: row.user_type }).eq('id', row.id)
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings-users'] }),
+  })
   const table = (
     <Card>
       <CardContent className="overflow-x-auto p-0">
@@ -706,7 +713,19 @@ export function UserManagementPanel({ embedded = false }: { embedded?: boolean }
                 <tr key={row.id} className="border-t">
                   <td className="px-4 py-2">{row.full_name ?? '—'}</td>
                   <td className="px-4 py-2">{row.email}</td>
-                  <td className="px-4 py-2">{row.user_type}</td>
+                  <td className="px-4 py-2">
+                    <select
+                      className="h-8 rounded-md border px-2 text-xs capitalize"
+                      value={row.user_type}
+                      onChange={(e) => updateType.mutate({ id: row.id, user_type: e.target.value })}
+                    >
+                      <option value="staff">staff</option>
+                      <option value="member">member</option>
+                      <option value="driver">driver</option>
+                      <option value="dispatcher">dispatcher</option>
+                      <option value="pending">pending</option>
+                    </select>
+                  </td>
                   <td className="px-4 py-2">{row.is_active ? 'Yes' : 'No'}</td>
                   <td className="px-4 py-2">
                     <Button size="sm" variant="outline" onClick={() => update.mutate({ id: row.id, is_active: !row.is_active })}>
@@ -725,7 +744,7 @@ export function UserManagementPanel({ embedded = false }: { embedded?: boolean }
   if (embedded) return table
 
   return (
-    <SettingsSectionLayout title="User Management" description="Activate or deactivate login accounts.">
+    <SettingsSectionLayout title="User Management" description="Set account type (driver / dispatcher / staff), activate logins, then link drivers under Fleet → Drivers.">
       {table}
     </SettingsSectionLayout>
   )

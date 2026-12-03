@@ -13,7 +13,7 @@ export type Profile = {
   id: string
   email: string | null
   full_name: string | null
-  user_type: 'staff' | 'member' | 'pending'
+  user_type: 'staff' | 'member' | 'pending' | 'driver' | 'dispatcher'
   member_id: string | null
   is_active: boolean
 }
@@ -108,6 +108,8 @@ export function useAuth() {
 export function useHomePath() {
   const { profile } = useAuth()
   if (profile?.user_type === 'member') return '/member'
+  if (profile?.user_type === 'driver') return '/driver'
+  if (profile?.user_type === 'dispatcher') return '/dispatcher'
   if (profile?.user_type === 'staff') return '/admin'
   return '/login'
 }

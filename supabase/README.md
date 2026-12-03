@@ -31,6 +31,8 @@ Execute SQL files in `migrations/` **in numeric order** using the Supabase SQL E
 25. `025_operations_finance_enhancements.sql` (POS products table, loan due dates, payroll/docs columns, inventory RPC)
 26. `026_clear_pos_product_seed.sql` (optional — remove demo POS products if 025 was run with older seed)
 27. `027_loan_types_staff_rls.sql` (staff create/update loan types)
+28. `028_driver_dispatcher_user_types.sql` (**run alone first** — adds `driver` / `dispatcher` enum values)
+29. `028_driver_dispatcher_qr.sql` (run as a **second, separate query** — driver & dispatcher logins, boarding QR, scan counting)
 
 ## If a migration says “relation already exists”
 

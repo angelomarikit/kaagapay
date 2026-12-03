@@ -40,6 +40,7 @@ export const adminNavigation: NavItem[] = [
     icon: Bus,
     children: [
       { title: 'Fleet Management', href: '/admin/fleet/vehicles' },
+      { title: 'Drivers', href: '/admin/fleet/drivers' },
       { title: 'Dispatch & Trips', href: '/admin/fleet/dispatch' },
       { title: 'Maintenance', href: '/admin/fleet/maintenance' },
       { title: 'Fuel & Expense', href: '/admin/fleet/fuel-expense' },

@@ -7,7 +7,13 @@ import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { PendingApprovalPage } from '@/features/auth/PendingApprovalPage'
-import { RequireAuth, RequireMemberRole, RequireStaffRole } from '@/features/auth/ProtectedRoute'
+import {
+  RequireAuth,
+  RequireDispatcherRole,
+  RequireDriverRole,
+  RequireMemberRole,
+  RequireStaffRole,
+} from '@/features/auth/ProtectedRoute'
 import { AdminDashboard } from '@/features/dashboard/AdminDashboard'
 import { ApplicationsPage } from '@/features/membership/ApplicationsPage'
 import { ContributionsPage } from '@/features/membership/ContributionsPage'
@@ -32,6 +38,10 @@ import { UsersPage } from '@/features/users/UsersPage'
 import { MemberDashboard } from '@/features/member/MemberDashboard'
 import { MemberSubPage } from '@/features/member/MemberSubPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
+import { OperationsLayout } from '@/layouts/OperationsLayout'
+import { DriverQrPage } from '@/features/operations/DriverQrPage'
+import { DispatcherScannerPage } from '@/features/operations/DispatcherScannerPage'
+import { DriversPage } from '@/features/fleet/DriversPage'
 
 function AdminShell({ children }: { children: ReactNode }) {
   return <AdminLayout>{children}</AdminLayout>
@@ -53,6 +63,24 @@ export const router = createBrowserRouter([
     children: [
       { path: '/pending-approval', element: <PendingApprovalPage /> },
       {
+        element: <RequireDriverRole />,
+        children: [
+          {
+            element: <OperationsLayout title="Driver boarding QR" homeHref="/driver" />,
+            children: [{ path: '/driver', element: <DriverQrPage /> }],
+          },
+        ],
+      },
+      {
+        element: <RequireDispatcherRole />,
+        children: [
+          {
+            element: <OperationsLayout title="Dispatcher scanner" homeHref="/dispatcher" />,
+            children: [{ path: '/dispatcher', element: <DispatcherScannerPage /> }],
+          },
+        ],
+      },
+      {
         element: <RequireStaffRole />,
         children: [
           { path: '/admin', element: <AdminShell><AdminDashboard /></AdminShell> },
@@ -61,6 +89,7 @@ export const router = createBrowserRouter([
           { path: '/admin/membership/contributions', element: <AdminShell><ContributionsPage /></AdminShell> },
           { path: '/admin/membership/status', element: <AdminShell><MembershipStatusPage /></AdminShell> },
           { path: '/admin/fleet/vehicles', element: <AdminShell><VehiclesPage /></AdminShell> },
+          { path: '/admin/fleet/drivers', element: <AdminShell><DriversPage /></AdminShell> },
           { path: '/admin/fleet/maintenance', element: <AdminShell><MaintenancePage /></AdminShell> },
           { path: '/admin/fleet/fuel-expense', element: <AdminShell><FuelExpensePage /></AdminShell> },
           { path: '/admin/fleet/dispatch', element: <AdminShell><DispatchDashboardPage /></AdminShell> },

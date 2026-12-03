@@ -76,6 +76,10 @@ export function LoginPage() {
         navigate('/pending-approval', { replace: true })
       } else if (userType === 'member') {
         navigate('/member', { replace: true })
+      } else if (userType === 'driver') {
+        navigate('/driver', { replace: true })
+      } else if (userType === 'dispatcher') {
+        navigate('/dispatcher', { replace: true })
       } else {
         navigate('/admin', { replace: true })
       }

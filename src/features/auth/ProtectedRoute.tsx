@@ -36,8 +36,46 @@ export function RequireStaffRole() {
     return <Navigate to="/pending-approval" replace />
   }
 
+  if (profile?.user_type === 'driver') {
+    return <Navigate to="/driver" replace />
+  }
+  if (profile?.user_type === 'dispatcher') {
+    return <Navigate to="/dispatcher" replace />
+  }
   if (profile?.user_type !== 'staff') {
     return <Navigate to="/member" replace />
+  }
+
+  return <Outlet />
+}
+
+export function RequireDriverRole() {
+  const { profile, loading } = useAuth()
+
+  if (loading) return <LoadingSkeleton className="m-8 h-10 w-64" />
+
+  if (profile?.user_type === 'pending') {
+    return <Navigate to="/pending-approval" replace />
+  }
+
+  if (profile?.user_type !== 'driver') {
+    return <Navigate to={profile?.user_type === 'dispatcher' ? '/dispatcher' : profile?.user_type === 'staff' ? '/admin' : '/member'} replace />
+  }
+
+  return <Outlet />
+}
+
+export function RequireDispatcherRole() {
+  const { profile, loading } = useAuth()
+
+  if (loading) return <LoadingSkeleton className="m-8 h-10 w-64" />
+
+  if (profile?.user_type === 'pending') {
+    return <Navigate to="/pending-approval" replace />
+  }
+
+  if (profile?.user_type !== 'dispatcher' && profile?.user_type !== 'staff') {
+    return <Navigate to={profile?.user_type === 'driver' ? '/driver' : '/member'} replace />
   }
 
   return <Outlet />
@@ -52,8 +90,17 @@ export function RequireMemberRole() {
     return <Navigate to="/pending-approval" replace />
   }
 
-  if (profile?.user_type !== 'member') {
+  if (profile?.user_type === 'driver') {
+    return <Navigate to="/driver" replace />
+  }
+  if (profile?.user_type === 'dispatcher') {
+    return <Navigate to="/dispatcher" replace />
+  }
+  if (profile?.user_type === 'staff') {
     return <Navigate to="/admin" replace />
+  }
+  if (profile?.user_type !== 'member') {
+    return <Navigate to="/login" replace />
   }
 
   return <Outlet />

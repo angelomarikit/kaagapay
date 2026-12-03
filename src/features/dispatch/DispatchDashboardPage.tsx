@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge'
 import { KpiCard } from '@/components/shared/KpiCard'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { supabase } from '@/lib/supabase'
+import { formatDispatchRoute, mergeLocations } from '@/lib/dispatchLocation'
+import { LocationInput } from '@/features/dispatch/LocationInput'
 
 export function DispatchDashboardPage() {
   const qc = useQueryClient()
@@ -17,6 +19,8 @@ export function DispatchDashboardPage() {
   const [vehicleId, setVehicleId] = useState('')
   const [driverId, setDriverId] = useState('')
   const [routeId, setRouteId] = useState('')
+  const [origin, setOrigin] = useState('')
+  const [destination, setDestination] = useState('')
   const [departure, setDeparture] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -54,18 +58,38 @@ export function DispatchDashboardPage() {
   const { data: routes = [] } = useQuery({
     queryKey: ['routes'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('routes').select('id, name').eq('is_active', true)
+      const { data, error } = await supabase.from('routes').select('id, name, origin, destination').eq('is_active', true)
       if (error) throw error
-      return data as { id: string; name: string }[]
+      return data as { id: string; name: string; origin: string | null; destination: string | null }[]
     },
   })
+
+  const { data: locationNames = [] } = useQuery({
+    queryKey: ['dispatch-locations'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('dispatch_locations').select('name').eq('is_active', true)
+      // before migration 035 the table does not exist; the built-in Cavite list still works
+      if (error) return [] as string[]
+      return (data as { name: string }[]).map((r) => r.name)
+    },
+  })
+  const locationOptions = mergeLocations(locationNames)
+
+  function pickRoute(id: string) {
+    setRouteId(id)
+    const r = routes.find((x) => x.id === id)
+    if (r) {
+      setOrigin((o) => o || r.origin || '')
+      setDestination((d) => d || r.destination || '')
+    }
+  }
 
   const { data: tripRecords = [] } = useQuery({
     queryKey: ['trip-records'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('trip_records')
-        .select('*, dispatches(dispatch_number, routes(name))')
+        .select('*, dispatches(dispatch_number, origin, destination, routes(name))')
         .order('completed_at', { ascending: false })
         .limit(30)
       if (error) throw error
@@ -96,11 +120,16 @@ export function DispatchDashboardPage() {
   const createDispatch = useMutation({
     mutationFn: async () => {
       if (!vehicleId || !driverId || !departure) throw new Error('Vehicle, driver, and departure are required.')
+      if (!origin.trim() && !destination.trim() && !routeId) {
+        throw new Error('Choose where this dispatch will work: a Cavite location, a place you type, or a saved route.')
+      }
       const { data, error } = await supabase.rpc('create_dispatch', {
         payload: {
           vehicle_id: vehicleId,
           driver_id: driverId,
           route_id: routeId || null,
+          origin: origin.trim() || null,
+          destination: destination.trim() || null,
           scheduled_departure: new Date(departure).toISOString(),
         },
       })
@@ -113,7 +142,10 @@ export function DispatchDashboardPage() {
       setVehicleId('')
       setDriverId('')
       setRouteId('')
+      setOrigin('')
+      setDestination('')
       setDeparture('')
+      qc.invalidateQueries({ queryKey: ['dispatch-locations'] })
       qc.invalidateQueries({ queryKey: ['dispatches'] })
       qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
     },
@@ -216,14 +248,23 @@ export function DispatchDashboardPage() {
                 ))}
               </select>
             </div>
+            <div className="md:col-span-2">
+              <p className="text-sm font-medium text-navy">Where will this dispatch work?</p>
+              <p className="text-xs text-slate-500">
+                Pick a Cavite city or municipality from the list, or type any place yourself (a barangay, terminal or landmark).
+                Places you type are remembered for next time.
+              </p>
+            </div>
+            <LocationInput label="From (origin)" value={origin} onChange={setOrigin} options={locationOptions} />
+            <LocationInput label="To (destination)" value={destination} onChange={setDestination} options={locationOptions} />
             <div>
-              <Label>Route</Label>
+              <Label>Saved route (optional)</Label>
               <select
                 className="mt-1 flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
                 value={routeId}
-                onChange={(e) => setRouteId(e.target.value)}
+                onChange={(e) => pickRoute(e.target.value)}
               >
-                <option value="">Optional route…</option>
+                <option value="">No saved route</option>
                 {routes.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
@@ -290,11 +331,13 @@ export function DispatchDashboardPage() {
                     vehicles: { plate_number: string; model: string | null } | null
                     drivers: { full_name: string } | null
                     routes: { name: string } | null
+                    origin: string | null
+                    destination: string | null
                   }
                   return (
                     <tr key={r.id} className="border-t">
                       <td className="px-4 py-3 text-brand-blue">{r.dispatch_number}</td>
-                      <td className="px-4 py-3">{r.routes?.name ?? '—'}</td>
+                      <td className="px-4 py-3">{formatDispatchRoute(r)}</td>
                       <td className="px-4 py-3">
                         {r.vehicles?.model} ({r.vehicles?.plate_number})
                       </td>
@@ -354,13 +397,18 @@ export function DispatchDashboardPage() {
                     trip_number: string
                     completed_at: string | null
                     distance_km: string | null
-                    dispatches: { dispatch_number: string; routes: { name: string } | null } | null
+                    dispatches: {
+                      dispatch_number: string
+                      origin: string | null
+                      destination: string | null
+                      routes: { name: string } | null
+                    } | null
                   }
                   return (
                     <tr key={r.id} className="border-t">
                       <td className="px-4 py-3">{r.trip_number}</td>
                       <td className="px-4 py-3">{r.dispatches?.dispatch_number ?? '—'}</td>
-                      <td className="px-4 py-3">{r.dispatches?.routes?.name ?? '—'}</td>
+                      <td className="px-4 py-3">{r.dispatches ? formatDispatchRoute(r.dispatches) : '—'}</td>
                       <td className="px-4 py-3">{r.completed_at ? new Date(r.completed_at).toLocaleString() : '—'}</td>
                       <td className="px-4 py-3">{r.distance_km ?? '—'}</td>
                     </tr>

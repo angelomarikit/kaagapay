@@ -41,6 +41,9 @@ import { MemberSubPage } from '@/features/member/MemberSubPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { OperationsLayout } from '@/layouts/OperationsLayout'
 import { DriverQrPage } from '@/features/operations/DriverQrPage'
+import { DriverHomePage } from '@/features/driver/DriverHomePage'
+import { DriverTripsPage } from '@/features/driver/DriverTripsPage'
+import { DriverVehiclePage } from '@/features/driver/DriverVehiclePage'
 import { DispatcherScannerPage } from '@/features/operations/DispatcherScannerPage'
 import { DriversPage } from '@/features/fleet/DriversPage'
 import { OperationsInboxPage } from '@/features/operations/OperationsInboxPage'
@@ -89,8 +92,14 @@ export const router = createBrowserRouter([
         element: <RequireDriverRole />,
         children: [
           {
-            element: <OperationsLayout title="Driver boarding QR" homeHref="/driver" />,
-            children: [{ path: '/driver', element: <DriverQrPage /> }],
+            // a driver is also a member: same shell as members, with an extra Driver group
+            element: <MemberLayout />,
+            children: [
+              { path: '/driver', element: <DriverHomePage /> },
+              { path: '/driver/qr', element: <DriverQrPage /> },
+              { path: '/driver/trips', element: <DriverTripsPage /> },
+              { path: '/driver/vehicle', element: <DriverVehiclePage /> },
+            ],
           },
         ],
       },

@@ -5,10 +5,10 @@ export function SidebarBrand({
   portal,
   className,
 }: {
-  portal: 'admin' | 'member'
+  portal: 'admin' | 'member' | 'driver'
   className?: string
 }) {
-  const subtitle = portal === 'admin' ? 'Management System' : 'Member Portal'
+  const subtitle = portal === 'admin' ? 'Management System' : portal === 'driver' ? 'Driver Portal' : 'Member Portal'
 
   return (
     <div className={cn('text-center', className)}>

@@ -13,7 +13,7 @@ export function OperationsLayout({ title, homeHref }: { title: string; homeHref:
       <header className="border-b border-slate-200 bg-navy text-white print:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-4 px-4 py-3">
           <Link to={homeHref} className="flex items-center gap-3">
-            <BrandLogo variant="mark" size="sm" className="brightness-0 invert" />
+            <BrandLogo variant="sidebar" size="sidebar" className="mx-0 w-36 shrink-0" />
             <h1 className="text-sm font-semibold">{title}</h1>
           </Link>
           <div className="flex items-center gap-2 text-xs text-white/80">

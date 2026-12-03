@@ -8,8 +8,10 @@ import { Badge } from '@/components/ui/badge'
 import { encodeBoardingQrString } from '@/lib/dispatchQr'
 import { relationOne } from '@/lib/supabaseRelation'
 import { supabase } from '@/lib/supabase'
-import { useAuth } from '@/features/auth/AuthProvider'
-import { DriverQrSheet, type DriverQrInfo } from '@/features/encoder/DriverQrSheet'
+import { formatDispatchRoute } from '@/lib/dispatchLocation'
+import { DriverQrSheet } from '@/features/encoder/DriverQrSheet'
+import { DriverNotLinked } from '@/features/driver/DriverNotLinked'
+import { useMyDriver } from '@/features/driver/useMyDriver'
 
 type DriverDispatch = {
   id: string
@@ -17,44 +19,30 @@ type DriverDispatch = {
   status: string
   passenger_count: number | null
   scheduled_departure: string
+  origin: string | null
+  destination: string | null
   vehicles: { plate_number: string; model: string | null } | null
   routes: { name: string } | null
 }
 
 export function DriverQrPage() {
-  const { profile } = useAuth()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [token, setToken] = useState<string | null>(null)
   const [tokenExpires, setTokenExpires] = useState<string | null>(null)
   const [qrError, setQrError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
 
-  const { data: driverId, isLoading: loadingDriver } = useQuery({
-    queryKey: ['my-driver-id', profile?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('drivers').select('id, full_name').eq('user_id', profile!.id).maybeSingle()
-      if (error) throw error
-      return data as { id: string; full_name: string } | null
-    },
-    enabled: Boolean(profile?.id),
-  })
-
-  const { data: permanentQr, error: permanentQrError } = useQuery({
-    queryKey: ['my-driver-qr', profile?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_driver_qr')
-      if (error) throw error
-      return data as DriverQrInfo
-    },
-    enabled: Boolean(driverId?.id),
-  })
+  const { driver: permanentQr, isLoading: loadingDriver, error: permanentQrError } = useMyDriver()
+  const driverId = permanentQr ? { id: permanentQr.driver_id, full_name: permanentQr.full_name } : null
 
   const { data: dispatches = [], refetch: refetchDispatches } = useQuery({
     queryKey: ['driver-dispatches', driverId?.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('dispatches')
-        .select('id, dispatch_number, status, passenger_count, scheduled_departure, vehicles(plate_number, model), routes(name)')
+        .select(
+          'id, dispatch_number, status, passenger_count, scheduled_departure, origin, destination, vehicles(plate_number, model), routes(name)',
+        )
         .eq('driver_id', driverId!.id)
         .in('status', ['scheduled', 'ongoing'])
         .order('scheduled_departure', { ascending: true })
@@ -133,18 +121,11 @@ export function DriverQrPage() {
   }
 
   if (!driverId) {
-    return (
-      <Card>
-        <CardContent className="space-y-2 p-6 text-sm text-slate-700">
-          <p className="font-medium text-navy">Driver account not linked</p>
-          <p>Ask fleet staff to create a driver record and link it to your login ({profile?.email ?? '—'}).</p>
-        </CardContent>
-      </Card>
-    )
+    return <DriverNotLinked message={permanentQrError?.message} />
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-xl space-y-6">
       <div className="text-center print:hidden">
         <p className="text-sm text-slate-500">Signed in as driver</p>
         <p className="text-lg font-semibold text-navy">{driverId.full_name}</p>
@@ -197,7 +178,7 @@ export function DriverQrPage() {
                 Vehicle: <strong>{activeDispatch.vehicles?.plate_number ?? '—'}</strong>
                 {activeDispatch.vehicles?.model ? ` (${activeDispatch.vehicles.model})` : ''}
               </p>
-              <p>Route: {activeDispatch.routes?.name ?? 'Unassigned'}</p>
+              <p>Location: {formatDispatchRoute(activeDispatch) === '—' ? 'Unassigned' : formatDispatchRoute(activeDispatch)}</p>
               <p>Departure: {new Date(activeDispatch.scheduled_departure).toLocaleString()}</p>
             </CardContent>
           </Card>

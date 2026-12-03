@@ -9,6 +9,9 @@ export type DriverQrInfo = {
   full_name: string
   license_number: string | null
   qr_code: string
+  contact_number?: string | null
+  status?: string
+  member_id?: string | null
 }
 
 /** Printed size of the QR itself: about half of an A4 sheet's height. */

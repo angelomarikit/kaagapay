@@ -73,7 +73,7 @@ async function denied(sql: string, params: unknown[] = []) {
   await expect(db.query(sql, params)).rejects.toThrow()
 }
 
-describe('migrations 001-034 on a fresh database', () => {
+describe('migrations 001-035 on a fresh database', () => {
   let admin: string
   let encoder: string
   let dispatcher: string
@@ -293,4 +293,96 @@ describe('migrations 001-034 on a fresh database', () => {
     await as(dispatcher)
     await denied(`select public.scan_driver_qr($1)`, [mine.qr_code])
   })
-})
+
+  it('035: Cavite locations are seeded and the migration can be run again', async () => {
+    await asOwner()
+    await db.exec(fs.readFileSync(path.join(MIGRATIONS, '035_dispatch_locations_driver_portal.sql'), 'utf8'))
+    const n = (await rpc<{ n: string }>(`select count(*)::text n from public.dispatch_locations where kind in ('city','municipality')`))[0].n
+    expect(n).toBe('23')
+  })
+
+  it('create dispatch with a Cavite location and a typed one; the typed place is remembered once', async () => {
+    await asOwner()
+    const drv = (await rpc<{ id: string }>(`insert into public.drivers (full_name) values ('Pedro Loc') returning id`))[0].id
+    const veh = (await rpc<{ id: string }>(`insert into public.vehicles (plate_number) values ('LOC111') returning id`))[0].id
+    await as(admin)
+    const mk = (start: string) =>
+      rpc<{ r: { dispatch_id: string } }>(`select public.create_dispatch($1::jsonb) r`, [
+        json({ vehicle_id: veh, driver_id: drv, origin: ' Imus ', destination: 'Purok 5, Bgy. Sapa, Silang', scheduled_departure: start }),
+      ])
+    await mk('2030-01-01T01:00:00Z')
+    await mk('2030-02-01T01:00:00Z')
+    const row = (await rpc<{ origin: string; destination: string }>(`select origin, destination from public.dispatches where vehicle_id = $1 limit 1`, [veh]))[0]
+    expect(row.origin).toBe('Imus')
+    expect(row.destination).toBe('Purok 5, Bgy. Sapa, Silang')
+    const saved = await rpc(`select 1 from public.dispatch_locations where lower(name) = lower('Purok 5, Bgy. Sapa, Silang')`)
+    expect(saved).toHaveLength(1)
+    const total = (await rpc<{ n: string }>(`select count(*)::text n from public.dispatch_locations where lower(name) = 'imus'`))[0].n
+    expect(total).toBe('1')
+    await denied(`select public.create_dispatch($1::jsonb)`, [json({ vehicle_id: veh, driver_id: drv, origin: 'x'.repeat(130), scheduled_departure: '2030-03-01T01:00:00Z' })])
+  })
+
+  it('a saved route fills in the origin and destination, and the dispatcher scan shows the location', async () => {
+    await asOwner()
+    const route = (await rpc<{ id: string }>(`insert into public.routes (name, origin, destination) values ('Imus-Naic', 'Imus', 'Naic') returning id`))[0].id
+    const drv = (await rpc<{ id: string }>(`insert into public.drivers (full_name) values ('Route Driver') returning id`))[0].id
+    const veh = (await rpc<{ id: string }>(`insert into public.vehicles (plate_number) values ('RT2222') returning id`))[0].id
+    await as(dispatcher)
+    await rpc(`select public.create_dispatch($1::jsonb)`, [json({ vehicle_id: veh, driver_id: drv, route_id: route, scheduled_departure: new Date(Date.now() + 3600_000).toISOString() })])
+    await asOwner()
+    const r = (await rpc<{ origin: string; destination: string }>(`select origin, destination from public.dispatches where driver_id = $1`, [drv]))[0]
+    expect([r.origin, r.destination]).toEqual(['Imus', 'Naic'])
+    const qr = (await rpc<{ qr_code: string }>(`select qr_code from public.drivers where id = $1`, [drv]))[0].qr_code
+    await as(dispatcher)
+    const scan = (await rpc<{ r: { route_name: string } }>(`select public.scan_driver_qr($1) r`, [qr]))[0].r
+    expect(scan.route_name).toBe('Imus to Naic')
+  })
+
+  it('a driver is also a member: found by the linked member, sees only their own trips and vehicle', async () => {
+    await asOwner()
+    const login = await makeUser('driver-member@test', 'driver')
+    await asOwner()
+    const mid = (await rpc<{ id: string }>(`insert into public.members (member_code, full_name, status) values ('M-DRV', 'Driver Member', 'active') returning id`))[0].id
+    await db.query(`update public.profiles set member_id = $1 where id = $2`, [mid, login])
+    // the driver record is linked by member only, not by login
+    const drv = (await rpc<{ id: string }>(`insert into public.drivers (full_name, member_id) values ('Driver Member', $1) returning id`, [mid]))[0].id
+    const other = (await rpc<{ id: string }>(`insert into public.drivers (full_name) values ('Someone Else') returning id`))[0].id
+    const veh = (await rpc<{ id: string }>(`insert into public.vehicles (plate_number, assigned_driver_id) values ('MEM333', $1) returning id`, [drv]))[0].id
+    const veh2 = (await rpc<{ id: string }>(`insert into public.vehicles (plate_number) values ('OTH444') returning id`))[0].id
+    await rpc(`insert into public.dispatches (dispatch_number, vehicle_id, driver_id, scheduled_departure, origin, destination) values ('MY-1', $1, $2, now(), 'Bacoor', 'Kawit')`, [veh, drv])
+    await rpc(`insert into public.dispatches (dispatch_number, vehicle_id, driver_id, scheduled_departure) values ('OTHER-1', $1, $2, now())`, [veh2, other])
+
+    await as(login)
+    const mine = (await rpc<{ r: { driver_id: string; member_id: string } }>(`select public.get_driver_qr() r`))[0].r
+    expect(mine.driver_id).toBe(drv)
+    expect(mine.member_id).toBe(mid)
+    const trips = await rpc<{ dispatch_number: string }>(`select dispatch_number from public.dispatches`)
+    expect(trips.map((t) => t.dispatch_number)).toEqual(['MY-1'])
+    const vehicles = await rpc<{ plate_number: string }>(`select plate_number from public.vehicles`)
+    expect(vehicles.map((v) => v.plate_number)).toEqual(['MEM333'])
+    // and the member side still works for the same login
+    expect((await rpc<{ id: string }>(`select id from public.members`)).map((m) => m.id)).toEqual([mid])
+    await denied(`select public.get_driver_qr($1)`, [other])
+  })
+
+  it('staff create the driver profile for a login that was set to driver, once', async () => {
+    await asOwner()
+    const login = await makeUser('lonely-driver@test', 'driver')
+    await as(encoder)
+    await denied(`select public.create_driver_for_login($1)`, [login])
+    await as(admin)
+    const first = (await rpc<{ r: { driver_id: string } }>(`select public.create_driver_for_login($1) r`, [login]))[0].r
+    const again = (await rpc<{ r: { driver_id: string } }>(`select public.create_driver_for_login($1) r`, [login]))[0].r
+    expect(again.driver_id).toBe(first.driver_id)
+    await as(login)
+    expect((await rpc<{ r: { driver_id: string } }>(`select public.get_driver_qr() r`))[0].r.driver_id).toBe(first.driver_id)
+  })
+
+  it('only dispatch staff can read the locations list', async () => {
+    await as(dispatcher)
+    expect((await rpc(`select 1 from public.dispatch_locations`)).length).toBeGreaterThan(20)
+    await asOwner()
+    const memberLogin = await makeUser('plain-member@test', 'member')
+    await as(memberLogin)
+    expect(await rpc(`select 1 from public.dispatch_locations`)).toHaveLength(0)
+  })})

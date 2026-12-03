@@ -118,12 +118,15 @@ drop policy if exists driver_read_own_dispatches on public.dispatches;
 create policy driver_read_own_dispatches on public.dispatches
   for select using (driver_id = public.current_driver_id());
 
+drop policy if exists staff_boarding_scans on public.dispatch_boarding_scans;
 create policy staff_boarding_scans on public.dispatch_boarding_scans
   for select using (public.is_staff());
 
+drop policy if exists dispatcher_boarding_scans on public.dispatch_boarding_scans;
 create policy dispatcher_boarding_scans on public.dispatch_boarding_scans
   for select using (public.is_dispatcher());
 
+drop policy if exists staff_boarding_tokens on public.dispatch_boarding_tokens;
 create policy staff_boarding_tokens on public.dispatch_boarding_tokens
   for select using (public.is_staff());
 
@@ -324,6 +327,7 @@ grant execute on function public.issue_dispatch_boarding_token(uuid) to authenti
 grant execute on function public.scan_dispatch_boarding(text) to authenticated;
 grant execute on function public.dispatch_boarding_stats(date) to authenticated;
 
+drop policy if exists driver_read_assigned_vehicles on public.vehicles;
 create policy driver_read_assigned_vehicles on public.vehicles
   for select using (
     exists (
@@ -332,6 +336,7 @@ create policy driver_read_assigned_vehicles on public.vehicles
     )
   );
 
+drop policy if exists driver_read_assigned_routes on public.routes;
 create policy driver_read_assigned_routes on public.routes
   for select using (
     exists (
@@ -340,8 +345,10 @@ create policy driver_read_assigned_routes on public.routes
     )
   );
 
+drop policy if exists driver_read_self on public.drivers;
 create policy driver_read_self on public.drivers
   for select using (user_id = auth.uid() or public.is_staff());
 
+drop policy if exists dispatcher_read_drivers on public.drivers;
 create policy dispatcher_read_drivers on public.drivers
   for select using (public.is_dispatcher());

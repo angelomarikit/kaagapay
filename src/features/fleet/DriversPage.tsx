@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IdCard, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,15 @@ type DriverRow = {
   status: string
   user_id: string | null
   profiles: { email: string | null; full_name: string | null } | null
+}
+
+type LinkableUser = {
+  id: string
+  email: string | null
+  full_name: string | null
+  user_type: string
+  is_active: boolean
+  member_id: string | null
 }
 
 export function DriversPage() {
@@ -51,13 +60,29 @@ export function DriversPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, email, full_name, user_type, is_active')
-        .in('user_type', ['driver', 'pending', 'staff'])
+        .select('id, email, full_name, user_type, is_active, member_id')
+        .in('user_type', ['driver', 'member', 'pending'])
         .order('email')
       if (error) throw error
-      return data as { id: string; email: string | null; full_name: string | null; user_type: string; is_active: boolean }[]
+      return data as LinkableUser[]
     },
-    enabled: showForm,
+  })
+
+  const driversWithoutProfile = linkableUsers.filter(
+    (u) => u.user_type === 'driver' && !drivers.some((d) => d.user_id === u.id),
+  )
+
+  const createForLogin = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.rpc('create_driver_for_login', { p_user_id: userId })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      setFormError(null)
+      qc.invalidateQueries({ queryKey: ['fleet-drivers'] })
+      qc.invalidateQueries({ queryKey: ['drivers'] })
+    },
+    onError: (e: Error) => setFormError(e.message),
   })
 
   const addDriver = useMutation({
@@ -71,6 +96,8 @@ export function DriversPage() {
           contact_number: contact.trim() || null,
           status: 'available',
           user_id: linkUserId || null,
+          // the driver is also a member: keep the link so the member pages and the driver pages match up
+          member_id: linkableUsers.find((u) => u.id === linkUserId)?.member_id ?? null,
         })
         .select('id')
         .single()
@@ -101,7 +128,11 @@ export function DriversPage() {
 
   const linkUser = useMutation({
     mutationFn: async ({ driverId, userId }: { driverId: string; userId: string | null }) => {
-      const { error } = await supabase.from('drivers').update({ user_id: userId }).eq('id', driverId)
+      const memberId = linkableUsers.find((u) => u.id === userId)?.member_id
+      const { error } = await supabase
+        .from('drivers')
+        .update(memberId ? { user_id: userId, member_id: memberId } : { user_id: userId })
+        .eq('id', driverId)
       if (error) throw error
       if (userId) {
         const { error: profErr } = await supabase.from('profiles').update({ user_type: 'driver', is_active: true }).eq('id', userId)
@@ -109,8 +140,11 @@ export function DriversPage() {
       }
     },
     onSuccess: () => {
+      setFormError(null)
       qc.invalidateQueries({ queryKey: ['fleet-drivers'] })
+      qc.invalidateQueries({ queryKey: ['fleet-driver-users'] })
     },
+    onError: (e: Error) => setFormError(e.message),
   })
 
   return (
@@ -126,6 +160,27 @@ export function DriversPage() {
           </Button>
         }
       />
+
+      {driversWithoutProfile.length ? (
+        <Card className="mb-6 border-amber-300 bg-amber-50">
+          <CardContent className="space-y-3 p-4 text-sm">
+            <p className="font-semibold text-amber-900">
+              These logins are set to Driver but have no driver profile, so they see a "not set up" message
+            </p>
+            {driversWithoutProfile.map((u) => (
+              <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white p-3">
+                <span>
+                  {u.full_name ?? '—'} <span className="text-slate-500">({u.email})</span>
+                </span>
+                <Button type="button" size="sm" disabled={createForLogin.isPending} onClick={() => createForLogin.mutate(u.id)}>
+                  Create driver profile
+                </Button>
+              </div>
+            ))}
+            {formError ? <p className="text-red-600">{formError}</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {showForm ? (
         <Card className="mb-6">

@@ -41,7 +41,9 @@ Execute SQL files in `migrations/` **in numeric order** using the Supabase SQL E
 34. `033_encoder_user_type.sql` (**run alone first** — adds the `encoder` enum value)
 35. `034_encoder_positions_qr.sql` (run as a **second, separate query** — encoder role and daily books, cash funds, encoder categories, member withdrawals, loan release deductions, officers and positions, permanent driver QR, and a security fix that stops users from editing their own account type)
 
-Run 028 (both parts) first, then 029 → 032 in order, then 033 and 034, each as its own query. After 032: set up staff/dispatcher/driver accounts, enter opening balances under **Operations → Opening Balances** (tag member lines so member balances start correctly), and set provision and payroll rates under **Settings**. See `docs/FINANCIAL_EXPERT.md` for the accounting rules behind these files.
+36. `035_dispatch_locations_driver_portal.sql` (run as its own query after 034 — Cavite locations list plus typed origin/destination on dispatches, drivers found through their linked member, driver read access to their vehicle and its service history, and "Create driver profile" for a login set to driver)
+
+Run 028 (both parts) first, then 029 → 032 in order, then 033, 034 and 035, each as its own query. After 032: set up staff/dispatcher/driver accounts, enter opening balances under **Operations → Opening Balances** (tag member lines so member balances start correctly), and set provision and payroll rates under **Settings**. See `docs/FINANCIAL_EXPERT.md` for the accounting rules behind these files.
 
 ### Not sure what is already in your database?
 

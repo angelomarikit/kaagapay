@@ -7,11 +7,15 @@ import {
   Coins,
   FileText,
   Fuel,
+  Gauge,
   HandCoins,
   LayoutDashboard,
   Package,
+  QrCode,
+  Route,
   Settings,
   Shield,
+  Truck,
   Users,
   Wallet,
   Wrench,
@@ -123,6 +127,14 @@ export const memberNavigation: NavItem[] = [
   { title: 'Statements', href: '/member/statements', icon: FileText },
   { title: 'Services', href: '/member/services', icon: Bus },
   { title: 'Settings', href: '/member/settings', icon: Settings },
+]
+
+/** Extra pages for drivers, shown above the normal member pages */
+export const driverNavigation: NavItem[] = [
+  { title: 'Driver Home', href: '/driver', icon: Gauge },
+  { title: 'My Trip QR', href: '/driver/qr', icon: QrCode },
+  { title: 'My Trips', href: '/driver/trips', icon: Route },
+  { title: 'My Vehicle', href: '/driver/vehicle', icon: Truck },
 ]
 
 export const fleetIcons = { maintenance: Wrench, fuel: Fuel }

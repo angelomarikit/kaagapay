@@ -103,7 +103,7 @@
   <tr><td><b>Admin / Staff</b></td><td><span class="path">/admin</span></td><td>All admin modules: membership, fleet, collections, loans, finance, Operations (statements, close), payroll, inventory, documents, settings.</td></tr>
   <tr><td><b>Encoder</b></td><td><span class="path">/encoder</span></td><td>Types the Daily Collection Report and Cash Disbursement, records member savings, share capital, loan payments and withdrawals, moves cash between funds, prints each driver&rsquo;s QR, and prints the monthly report. Cannot see the ledger, approve loans or change settings (Section 27).</td></tr>
   <tr><td><b>Dispatcher</b></td><td><span class="path">/dispatcher</span></td><td>Scans each driver&rsquo;s printed QR with the phone camera to log the driver&rsquo;s trip. Sees today&rsquo;s scan count and recent scans.</td></tr>
-  <tr><td><b>Driver</b></td><td><span class="path">/driver</span></td><td>Opens and prints their own permanent QR, and sees the assigned dispatch (vehicle, route, departure).</td></tr>
+  <tr><td><b>Driver</b></td><td><span class="path">/driver</span></td><td>Is also a member, so gets every member page (account, loans, savings, transactions, statements, services, settings) plus a <b>Driver</b> menu: Driver Home, My Trip QR (print on A4), My Trips (where each dispatch works, vehicle, passengers) and My Vehicle (assigned unit and service history).</td></tr>
   <tr><td><b>Member</b></td><td><span class="path">/member</span></td><td>Own account, loans and applications, savings, transactions, statements, profile. Members only ever see their own records.</td></tr>
 </table>
 
@@ -144,7 +144,7 @@
   <li>Go to <b>Transport &amp; Fleet &rarr; Drivers &rarr; Add driver</b>: enter full name, license number, contact, and choose the login under <b>Link login</b>. (You can also change the link later from the drivers list.)</li>
   <li>The driver signs in and sees the boarding QR as soon as a dispatch is assigned.</li>
 </ol>
-<div class="box">If a driver sees <b>&ldquo;Driver account not linked&rdquo;</b>, the driver record is not linked to that login yet. Link it under Fleet &rarr; Drivers.</div>
+<div class="box">If a driver sees <b>&ldquo;Your driver profile is not set up yet&rdquo;</b>, no driver record exists for that login. Open <b>Fleet &rarr; Drivers</b>: a yellow box lists logins set to Driver without a profile; press <b>Create driver profile</b> (needs migration 035). Or link the login to an existing driver in the list. A driver who is also a member keeps their member link, so loans and savings show in the same login.</div>
 
 <h2 class="pb">5. Membership and contributions</h2>
 <p><span class="who">Staff</span> Menu: <b>Membership</b></p>
@@ -196,7 +196,7 @@
 </table>
 <h3>Running a trip with the QR system</h3>
 <ol>
-  <li><b>Staff:</b> <b>Dispatch &amp; Trips &rarr; New dispatch</b>. Choose vehicle, driver, route and scheduled departure. Save. The dispatch is now <i>scheduled</i>.</li>
+  <li><b>Staff:</b> <b>Dispatch &amp; Trips &rarr; New dispatch</b>. Choose vehicle and driver, then <b>where the dispatch will work</b>: type in <b>From</b> and <b>To</b> and pick any of the 23 Cavite cities and municipalities from the suggestions, or type any other place (barangay, terminal, landmark). A saved route is optional and fills the places in. Places you type are remembered. Then set the scheduled departure and Save (needs migration 035). The dispatch is now <i>scheduled</i>.</li>
   <li><b>Driver:</b> carries the <b>permanent printed QR</b> that the encoder printed for them (Section 28), or opens it at <span class="path">/driver</span> under <b>My trip QR</b>. The same page also shows the dispatch number, vehicle, route and departure time, and an optional rotating passenger boarding QR.</li>
   <li><b>Dispatcher:</b> signs in at <span class="path">/dispatcher</span> and taps <b>Start camera</b>. Scan the driver&rsquo;s printed QR: the screen shows the driver, the vehicle plate, the trip number and which trip of the day it is. <b>Each successful scan adds 1 to that dispatch&rsquo;s count</b> and starts the trip if it was still scheduled. If the camera cannot be used, paste the code printed under the QR into <b>Manual code (fallback)</b>.</li>
   <li>The dispatcher page shows <b>Scans today</b>, <b>Passengers counted</b>, <b>Active dispatches</b> and the list of <b>Recent scans</b>.</li>
@@ -523,7 +523,7 @@
   <tr><td>Digital payment not showing in the books</td><td>It is still pending. Verify it in Recent collections or the Inbox.</td></tr>
   <tr><td>Expense went to Miscellaneous</td><td>The category has no mapped account. Fix it in Account Map and mark the Inbox item reviewed.</td></tr>
   <tr><td>Past-due loan cannot be repaid</td><td>Fixed: past-due loans now appear in the repayment list.</td></tr>
-  <tr><td>Driver sees &ldquo;Driver account not linked&rdquo;</td><td>Link the login under Fleet &rarr; Drivers.</td></tr>
+  <tr><td>Driver sees &ldquo;Your driver profile is not set up yet&rdquo;</td><td>Fleet &rarr; Drivers &rarr; <b>Create driver profile</b> for that login, or link it to an existing driver.</td></tr>
   <tr><td>Dispatcher camera does not start</td><td>Allow camera permission in the browser; use HTTPS or localhost; or paste the token into the manual field.</td></tr>
   <tr><td>Member cannot apply for a loan</td><td>Status must be <b>active</b> and there must be no pending application.</td></tr>
   <tr><td>Loan / member subledger mismatch in the Inbox</td><td>Opening balances were entered without member tags, or loans were entered as plain balances. Void the opening entry and re-enter with member lines / through Loans.</td></tr>

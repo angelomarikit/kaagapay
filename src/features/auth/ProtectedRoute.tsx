@@ -76,5 +76,6 @@ export function RequireEncoderRole() {
 }
 
 export function RequireMemberRole() {
-  return <RequireUserTypes allow={['member']} />
+  // A driver is also a member, so drivers get every member page too
+  return <RequireUserTypes allow={['member', 'driver']} />
 }

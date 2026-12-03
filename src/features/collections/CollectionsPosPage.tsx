@@ -114,11 +114,12 @@ export function CollectionsPosPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('collection_transactions')
-        .select('receipt_number, total_amount, payment_method, verification_status, collected_at')
+        .select('id, receipt_number, total_amount, payment_method, verification_status, collected_at')
         .order('collected_at', { ascending: false })
         .limit(10)
       if (error) throw error
       return data as {
+        id: string
         receipt_number: string | null
         total_amount: string
         payment_method: string
@@ -203,6 +204,19 @@ export function CollectionsPosPage() {
       qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
       qc.invalidateQueries({ queryKey: ['collection-history'] })
       qc.invalidateQueries({ queryKey: ['dashboard-recent'] })
+    },
+  })
+
+  const verify = useMutation({
+    mutationFn: async ({ id, decision }: { id: string; decision: 'confirmed' | 'rejected' }) => {
+      const { error } = await supabase.rpc('verify_collection', { p_collection_id: id, p_decision: decision })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['collection-history'] })
+      qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      qc.invalidateQueries({ queryKey: ['fs-balances'] })
+      qc.invalidateQueries({ queryKey: ['ops-exceptions'] })
     },
   })
 
@@ -402,7 +416,7 @@ export function CollectionsPosPage() {
             </Button>
             {confirm.error ? <p className="mt-2 text-sm text-red-600">{(confirm.error as Error).message}</p> : null}
             {lastStatus === 'pending' ? (
-              <p className="mt-2 text-sm text-amber-800">Digital payment saved as pending verification (no GL post until confirmed).</p>
+              <p className="mt-2 text-sm text-amber-800">Digital payment saved as pending verification. It posts to the ledger when you verify it below or in the Operations Inbox.</p>
             ) : null}
           </CardContent>
         </Card>
@@ -420,11 +434,12 @@ export function CollectionsPosPage() {
                 <th className="px-4 py-2 text-left">Method</th>
                 <th className="px-4 py-2 text-left">Status</th>
                 <th className="px-4 py-2 text-left">Date</th>
+                <th className="px-4 py-2" />
               </tr>
             </thead>
             <tbody>
               {recentCollections.map((r) => (
-                <tr key={`${r.receipt_number}-${r.collected_at}`} className="border-t">
+                <tr key={r.id} className="border-t">
                   <td className="px-4 py-2">{r.receipt_number ?? '—'}</td>
                   <td className="px-4 py-2">
                     <CurrencyDisplay amount={r.total_amount} />
@@ -432,10 +447,28 @@ export function CollectionsPosPage() {
                   <td className="px-4 py-2">{r.payment_method}</td>
                   <td className="px-4 py-2">{r.verification_status}</td>
                   <td className="px-4 py-2">{new Date(r.collected_at).toLocaleString()}</td>
+                  <td className="px-4 py-2 text-right">
+                    {r.verification_status === 'pending' ? (
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" disabled={verify.isPending} onClick={() => verify.mutate({ id: r.id, decision: 'confirmed' })}>
+                          Verify
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="dangerOutline"
+                          disabled={verify.isPending}
+                          onClick={() => verify.mutate({ id: r.id, decision: 'rejected' })}
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {verify.error ? <p className="p-3 text-sm text-red-600">{(verify.error as Error).message}</p> : null}
         </CardContent>
       </Card>
     </div>

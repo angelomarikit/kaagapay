@@ -11,6 +11,7 @@ import { KpiCard } from '@/components/shared/KpiCard'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { CurrencyDisplay } from '@/components/shared/CurrencyDisplay'
+import { budgetAccountIds, budgetActual, type BalanceMovement } from '@/lib/budgetActuals'
 import { formatPeso, parseMoneyInput } from '@/lib/money'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -36,18 +37,6 @@ type ExpenseRow = {
 }
 
 const EXPENSE_CATEGORIES = ['operating', 'maintenance', 'administrative', 'utilities', 'payroll', 'other'] as const
-
-function expenseInBudgetPeriod(e: ExpenseRow, b: BudgetRow) {
-  if (e.expense_date < b.period_start || e.expense_date > b.period_end) return false
-  if (b.category && b.category.trim()) {
-    return e.expense_category.toLowerCase() === b.category.toLowerCase()
-  }
-  return true
-}
-
-function actualSpendForBudget(b: BudgetRow, expenses: ExpenseRow[]) {
-  return expenses.filter((e) => expenseInBudgetPeriod(e, b)).reduce((s, e) => s + Number(e.amount), 0)
-}
 
 function utilizationPct(budget: number, actual: number) {
   if (budget <= 0) return actual > 0 ? 100 : 0
@@ -80,7 +69,7 @@ export function BudgetExpensesSection() {
   const [bCategory, setBCategory] = useState('')
   const [bAmount, setBAmount] = useState('')
 
-  const [expBudgetId, setExpBudgetId] = useState('')
+  const [expPayment, setExpPayment] = useState<'cash' | 'payable'>('cash')
   const [expCategory, setExpCategory] = useState<string>('operating')
   const [expDescription, setExpDescription] = useState('')
   const [expAmount, setExpAmount] = useState('')
@@ -108,16 +97,63 @@ export function BudgetExpensesSection() {
     },
   })
 
+  const { data: categoryMap = [] } = useQuery({
+    queryKey: ['expense-category-map-budget'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('expense_category_map')
+        .select('category, label, account_id')
+        .eq('is_active', true)
+        .order('label')
+      if (error) throw error
+      return data as { category: string; label: string; account_id: string }[]
+    },
+  })
+
+  const { data: eventMap = [] } = useQuery({
+    queryKey: ['gl-event-map-budget'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('gl_account_map').select('event_key, account_id')
+      if (error) throw error
+      return data as { event_key: string; account_id: string }[]
+    },
+  })
+
+  // Actuals come from the ledger (all postings: expenses, fuel, maintenance, payroll, depreciation)
+  const { data: actuals = {} } = useQuery({
+    queryKey: [
+      'budget-actuals',
+      budgets.map((b) => `${b.id}:${b.period_start}:${b.period_end}:${b.category ?? ''}`).join('|'),
+      categoryMap.length,
+      eventMap.length,
+    ],
+    enabled: budgets.length > 0,
+    queryFn: async () => {
+      const byPeriod = new Map<string, BalanceMovement[]>()
+      const out: Record<string, number> = {}
+      for (const b of budgets) {
+        const key = `${b.period_start}|${b.period_end}`
+        if (!byPeriod.has(key)) {
+          const { data, error } = await supabase.rpc('fs_account_balances', { p_from: b.period_start, p_to: b.period_end })
+          if (error) throw error
+          byPeriod.set(key, (data ?? []) as BalanceMovement[])
+        }
+        out[b.id] = budgetActual(byPeriod.get(key) ?? [], budgetAccountIds(b.category, categoryMap, eventMap))
+      }
+      return out
+    },
+  })
+
   const budgetLines = useMemo(
     () =>
       budgets.map((b) => {
         const budgetAmt = Number(b.budget_amount)
-        const actual = actualSpendForBudget(b, expenses)
+        const actual = actuals[b.id] ?? 0
         const remaining = budgetAmt - actual
         const pct = utilizationPct(budgetAmt, actual)
         return { ...b, budgetAmt, actual, remaining, pct }
       }),
-    [budgets, expenses],
+    [budgets, actuals],
   )
 
   const totals = useMemo(() => {
@@ -170,35 +206,30 @@ export function BudgetExpensesSection() {
     mutationFn: async () => {
       const amt = Number(parseMoneyInput(expAmount))
       if (!amt || amt <= 0) throw new Error('Enter a valid amount.')
-      const { error } = await supabase.from('operating_expenses').insert({
-        reference_number: nextExpenseRef(),
-        vehicle_id: null,
-        expense_category: expCategory,
-        description: expDescription.trim() || null,
-        amount: parseMoneyInput(expAmount),
-        expense_date: expDate,
+      // Posts to the ledger (category -> account via the account map); budgets read actuals from the ledger
+      const { error } = await supabase.rpc('record_operating_expense', {
+        payload: {
+          reference_number: nextExpenseRef(),
+          expense_category: expCategory,
+          description: expDescription.trim() || null,
+          amount: parseMoneyInput(expAmount),
+          expense_date: expDate,
+          payment: expPayment,
+        },
       })
       if (error) throw error
-
-      if (expBudgetId) {
-        const line = budgets.find((b) => b.id === expBudgetId)
-        if (line) {
-          const nextActual = Number(line.actual_amount) + amt
-          const { error: upErr } = await supabase.from('budgets').update({ actual_amount: nextActual }).eq('id', expBudgetId)
-          if (upErr) throw upErr
-        }
-      }
     },
     onSuccess: () => {
       setFormError(null)
       setShowExpenseForm(false)
       setExpAmount('')
       setExpDescription('')
-      setExpBudgetId('')
       qc.invalidateQueries({ queryKey: ['finance-budget-expenses'] })
-      qc.invalidateQueries({ queryKey: ['finance-budget'] })
+      qc.invalidateQueries({ queryKey: ['budget-actuals'] })
       qc.invalidateQueries({ queryKey: ['operating-expenses'] })
       qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      qc.invalidateQueries({ queryKey: ['fs-balances'] })
+      qc.invalidateQueries({ queryKey: ['finance-ap'] })
     },
     onError: (e: Error) => setFormError(e.message),
   })
@@ -228,7 +259,7 @@ export function BudgetExpensesSection() {
         <KpiCard
           label="Actual spend"
           value={formatPeso(totals.totalActual)}
-          hint="Expenses in each line’s period"
+          hint="From the ledger, per line’s period"
           icon={Receipt}
           iconClassName="bg-amber-50 text-amber-700"
         />
@@ -373,7 +404,7 @@ export function BudgetExpensesSection() {
       <Card className="overflow-hidden border-slate-200 shadow-sm">
         <CardHeader className="border-b border-slate-100">
           <CardTitle className="text-base text-navy">Recent operating expenses</CardTitle>
-          <p className="text-sm text-slate-500">Includes fleet entries; matched to budgets by date and category.</p>
+          <p className="text-sm text-slate-500">Recorded operating expenses. Budget actuals are read from the ledger, so fuel, maintenance, payroll and depreciation count too.</p>
         </CardHeader>
         <CardContent className="p-0">
           {expenses.length === 0 ? (
@@ -442,7 +473,7 @@ export function BudgetExpensesSection() {
                   <Label htmlFor="b-cat">Category (matches expenses)</Label>
                   <Input id="b-cat" value={bCategory} onChange={(e) => setBCategory(e.target.value)} placeholder="e.g. maintenance" list="budget-cat-suggest" />
                   <datalist id="budget-cat-suggest">
-                    {EXPENSE_CATEGORIES.map((c) => (
+                    {[...new Set(['fuel', ...EXPENSE_CATEGORIES, ...categoryMap.map((c) => c.category)])].map((c) => (
                       <option key={c} value={c} />
                     ))}
                   </datalist>
@@ -474,22 +505,6 @@ export function BudgetExpensesSection() {
             <CardContent className="space-y-4">
               {formError ? <p className="text-sm text-red-600">{formError}</p> : null}
               <div className="space-y-2">
-                <Label htmlFor="exp-budget">Apply to budget line (optional)</Label>
-                <select
-                  id="exp-budget"
-                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
-                  value={expBudgetId}
-                  onChange={(e) => setExpBudgetId(e.target.value)}
-                >
-                  <option value="">Auto-match by category &amp; date</option>
-                  {budgets.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-2">
                 <Label htmlFor="exp-cat">Category</Label>
                 <select
                   id="exp-cat"
@@ -497,11 +512,25 @@ export function BudgetExpensesSection() {
                   value={expCategory}
                   onChange={(e) => setExpCategory(e.target.value)}
                 >
-                  {EXPENSE_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+                  {categoryMap.length === 0 ? <option value="operating">Service operating</option> : null}
+                  {categoryMap.map((c) => (
+                    <option key={c.category} value={c.category}>
+                      {c.label}
                     </option>
                   ))}
+                </select>
+                <p className="text-xs text-slate-500">Budget lines with this category track it automatically from the ledger.</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="exp-pay">Paid by</Label>
+                <select
+                  id="exp-pay"
+                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                  value={expPayment}
+                  onChange={(e) => setExpPayment(e.target.value as 'cash' | 'payable')}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="payable">On credit (creates a payable)</option>
                 </select>
               </div>
               <div className="space-y-2">

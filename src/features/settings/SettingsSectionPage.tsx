@@ -23,6 +23,10 @@ import {
   SystemPreferencesPanel,
   TaxesDeductionsPanel,
   UserManagementPanel,
+  LoanProvisionPanel,
+  LoanServiceFeePanel,
+  PayrollStatutoryPanel,
+  SurplusDistributionPanel,
 } from './settingsPanels'
 
 const panels: Record<string, () => ReactElement> = {
@@ -34,6 +38,10 @@ const panels: Record<string, () => ReactElement> = {
   'accounting-rules': AccountingRulesPanel,
   'taxes-deductions': TaxesDeductionsPanel,
   'bank-accounts': BankAccountsPanel,
+  'surplus-distribution': SurplusDistributionPanel,
+  'loan-provision': LoanProvisionPanel,
+  'payroll-statutory': PayrollStatutoryPanel,
+  'loan-service-fee': LoanServiceFeePanel,
   'membership-configuration': MembershipConfigurationPanel,
   'capital-share-contributions': CapitalShareContributionsPanel,
   'dividends-patronage': DividendsPatronagePanel,

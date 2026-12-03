@@ -60,6 +60,7 @@ export function PayrollPage() {
   const [empHireDate, setEmpHireDate] = useState('')
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
+  const [payMethod, setPayMethod] = useState('cash')
 
   const { data: employees = [], isLoading: loadingEmp } = useQuery({
     queryKey: ['employees'],
@@ -137,34 +138,9 @@ export function PayrollPage() {
       if (periodEnd < periodStart) throw new Error('Period end must be on or after start.')
       const active = employees.filter((e) => e.status === 'active')
       if (!active.length) throw new Error('Add at least one active employee.')
-
-      let totalGross = 0
-      let totalNet = 0
-      const items = active.map((e) => {
-        const gross = Number(e.basic_salary ?? 0)
-        totalGross += gross
-        totalNet += gross
-        return { employee_id: e.id, gross_pay: gross, deductions: 0, net_pay: gross }
-      })
-
-      const { data: run, error: runErr } = await supabase
-        .from('payroll_runs')
-        .insert({
-          period_start: periodStart,
-          period_end: periodEnd,
-          status: 'draft',
-          total_gross: totalGross,
-          total_deductions: 0,
-          total_net: totalNet,
-        })
-        .select('id')
-        .single()
-      if (runErr) throw runErr
-
-      const { error: itemsErr } = await supabase.from('payroll_items').insert(
-        items.map((i) => ({ ...i, payroll_run_id: run.id })),
-      )
-      if (itemsErr) throw itemsErr
+      // Items and statutory deductions are computed in the database from active employees and the payroll rates in Settings
+      const { error } = await supabase.rpc('create_payroll_run', { p_start: periodStart, p_end: periodEnd })
+      if (error) throw error
     },
     onSuccess: () => {
       setPeriodStart('')
@@ -175,14 +151,15 @@ export function PayrollPage() {
 
   const approveRun = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from('payroll_runs')
-        .update({ status: 'approved', approved_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('status', 'draft')
+      // Approval posts salaries, employee/employer statutory shares and cash out in one transaction
+      const { error } = await supabase.rpc('approve_payroll_run', { p_run_id: id, p_payment_method: payMethod })
       if (error) throw error
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll-runs'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['payroll-runs'] })
+      qc.invalidateQueries({ queryKey: ['fs-balances'] })
+      qc.invalidateQueries({ queryKey: ['budget-actuals'] })
+    },
   })
 
   return (
@@ -315,6 +292,19 @@ export function PayrollPage() {
               {createPayroll.error ? (
                 <p className="mt-3 text-sm text-red-600">{(createPayroll.error as Error).message}</p>
               ) : null}
+              {approveRun.error ? <p className="mt-3 text-sm text-red-600">{(approveRun.error as Error).message}</p> : null}
+              <div className="mt-4 flex items-center gap-2 text-sm text-slate-600">
+                <Label htmlFor="pay-method">Pay approved runs from</Label>
+                <select
+                  id="pay-method"
+                  className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm"
+                  value={payMethod}
+                  onChange={(e) => setPayMethod(e.target.value)}
+                >
+                  <option value="cash">Cash on hand</option>
+                  <option value="bank_transfer">Bank (sales account)</option>
+                </select>
+              </div>
             </CardContent>
           </Card>
 

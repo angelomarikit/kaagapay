@@ -22,6 +22,8 @@ export function buildMemberStatementCsv(input: {
   email: string
   shareCapital: string
   contributions: { contributed_at: string; amount: string; receipt_reference: string | null; notes?: string | null }[]
+  ledger?: { entry_date: string; reference: string; account_code: string; account_name: string; debit: number; credit: number }[]
+  balances?: { note_key: string; balance: number }[]
 }): string {
   const lines: string[] = []
   const today = new Date().toISOString().slice(0, 10)
@@ -45,6 +47,30 @@ export function buildMemberStatementCsv(input: {
 
   if (input.contributions.length === 0) {
     lines.push(',,No contribution rows for this member,')
+  }
+
+  if (input.balances?.length) {
+    lines.push('')
+    lines.push('Balances held in the cooperative ledger')
+    lines.push('Account group,Balance (PHP)')
+    for (const b of input.balances) lines.push([escapeCsvCell(b.note_key), b.balance.toFixed(2)].join(','))
+  }
+
+  if (input.ledger?.length) {
+    lines.push('')
+    lines.push('Ledger activity')
+    lines.push('Date,Reference,Account,Debit (PHP),Credit (PHP)')
+    for (const r of input.ledger) {
+      lines.push(
+        [
+          r.entry_date,
+          escapeCsvCell(r.reference),
+          escapeCsvCell(`${r.account_code} ${r.account_name}`),
+          r.debit ? r.debit.toFixed(2) : '',
+          r.credit ? r.credit.toFixed(2) : '',
+        ].join(','),
+      )
+    }
   }
 
   return lines.join('\r\n')

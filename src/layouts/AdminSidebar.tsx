@@ -6,6 +6,10 @@ import { SidebarBrand } from '@/components/branding/SidebarBrand'
 import { isNavItemActive } from '@/lib/navActive'
 import { cn } from '@/lib/utils'
 
+function collectHrefs(items: NavItem[]): string[] {
+  return items.flatMap((i) => [...(i.href ? [i.href] : []), ...(i.children ? collectHrefs(i.children) : [])])
+}
+
 function NavLink({
   item,
   depth = 0,
@@ -16,7 +20,7 @@ function NavLink({
   siblingHrefs?: string[]
 }) {
   const location = useLocation()
-  const childHrefs = item.children?.map((c) => c.href).filter(Boolean) as string[] | undefined
+  const childHrefs = item.children ? collectHrefs(item.children) : undefined
   const childActive =
     childHrefs?.some((href) => isNavItemActive(href, location.pathname, childHrefs)) ?? false
 

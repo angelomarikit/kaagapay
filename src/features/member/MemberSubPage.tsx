@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { buildMemberStatementCsv, downloadTextFile, memberStatementFilename } from '@/lib/download'
 import { supabase } from '@/lib/supabase'
+import { MemberBalancesCard, MemberLedgerTable, useMemberBalances, useMemberLedger } from './MemberLedgerCard'
 
 const titles: Record<string, string> = {
   account: 'My Account',
@@ -141,6 +142,10 @@ export function MemberSubPage() {
     },
   })
 
+  const ledgerEnabled = section === 'savings' || section === 'statements' || section === 'transactions'
+  const { data: ledger = [] } = useMemberLedger(memberId, ledgerEnabled)
+  const { data: balances = [] } = useMemberBalances(memberId, ledgerEnabled)
+
   const shareCapital = contributions.reduce((s, c) => s + Number(c.amount), 0)
 
   const downloadStatement = useCallback(() => {
@@ -151,9 +156,11 @@ export function MemberSubPage() {
       email: member?.email ?? profile?.email ?? '',
       shareCapital: shareCapital.toFixed(2),
       contributions,
+      ledger,
+      balances,
     })
     downloadTextFile(memberStatementFilename(memberCode), csv)
-  }, [contributions, member, profile, shareCapital])
+  }, [contributions, member, profile, shareCapital, ledger, balances])
 
   const memberStatus = (member as { status?: string } | null | undefined)?.status
   const canApplyLoan = memberStatus === 'active' && !hasPendingApplication
@@ -178,7 +185,7 @@ export function MemberSubPage() {
           section === 'loans'
             ? 'Apply for financing and track active loan balances.'
             : section === 'statements'
-              ? 'Download your contribution statement as a CSV file.'
+              ? 'Your balances and ledger activity, with a CSV download.'
               : 'Your records (restricted by RLS to your member ID).'
         }
         actions={
@@ -245,8 +252,10 @@ export function MemberSubPage() {
         </Card>
       ) : null}
 
+      {section === 'savings' || section === 'statements' ? <MemberBalancesCard balances={balances} /> : null}
+
       {section === 'savings' || section === 'statements' ? (
-        <Card>
+        <Card className="mb-6">
           <CardContent className="p-6">
             <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-slate-600">
@@ -282,6 +291,8 @@ export function MemberSubPage() {
           </CardContent>
         </Card>
       ) : null}
+
+      {section === 'statements' || section === 'transactions' ? <MemberLedgerTable rows={ledger} /> : null}
 
       {section === 'loans' && hasPendingApplication ? (
         <p className="mb-4 text-sm text-amber-800">

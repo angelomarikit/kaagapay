@@ -33,6 +33,12 @@ Execute SQL files in `migrations/` **in numeric order** using the Supabase SQL E
 27. `027_loan_types_staff_rls.sql` (staff create/update loan types)
 28. `028_driver_dispatcher_user_types.sql` (**run alone first** — adds `driver` / `dispatcher` enum values)
 29. `028_driver_dispatcher_qr.sql` (run as a **second, separate query** — driver & dispatcher logins, boarding QR, scan counting)
+30. `029_coop_chart_of_accounts.sql` (cooperative chart of accounts with statement/note/cash-flow metadata, `gl_account_map`, expense and contribution category mapping, financial settings defaults)
+31. `030_posting_engine.sql` (single ledger writer `post_ledger_entry`, fiscal-period locks, and posting RPCs for collections, contributions, loans, fuel, expenses, maintenance, payroll, inventory, payables, cash movements, opening balances)
+32. `031_statement_functions.sql` (`fs_account_balances`, `trial_balance`, `note_ledger`, member subledger functions)
+33. `032_period_close_automation.sql` (fixed assets and depreciation, loan reclassification and provisioning, month-end and year-end close, surplus distribution, `operations_exceptions` inbox)
+
+Run 028 (both parts) first, then 029 → 032 in order, each as its own query. After 032: set up staff/dispatcher/driver accounts, enter opening balances under **Operations → Opening Balances** (tag member lines so member balances start correctly), and set provision and payroll rates under **Settings**. See `docs/FINANCIAL_EXPERT.md` for the accounting rules behind these files.
 
 ## If a migration says “relation already exists”
 

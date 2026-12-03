@@ -43,6 +43,7 @@ export function LoanSubPage() {
   const [purpose, setPurpose] = useState('')
   const [repayLoanId, setRepayLoanId] = useState('')
   const [repayAmount, setRepayAmount] = useState('')
+  const [repayMethod, setRepayMethod] = useState('cash')
   const [typeModalOpen, setTypeModalOpen] = useState(false)
   const [editTypeId, setEditTypeId] = useState<string | null>(null)
   const [editTypeName, setEditTypeName] = useState('')
@@ -347,6 +348,7 @@ export function LoanSubPage() {
           loan_id: repayLoanId,
           amount: amt.toFixed(2),
           client_request_id: crypto.randomUUID(),
+          payment_method: repayMethod,
         },
       })
       if (error) throw error
@@ -355,10 +357,15 @@ export function LoanSubPage() {
       setRepayAmount('')
       qc.invalidateQueries({ queryKey: ['loan-repayments'] })
       qc.invalidateQueries({ queryKey: ['loans'] })
+      qc.invalidateQueries({ queryKey: ['fs-balances'] })
     },
   })
 
-  const activeLoans = useMemo(() => loans.filter((l) => (l as { status: string }).status === 'active'), [loans])
+  // Past-due (delinquent) loans can still be repaid
+  const activeLoans = useMemo(
+    () => loans.filter((l) => ['active', 'delinquent'].includes((l as { status: string }).status)),
+    [loans],
+  )
 
   return (
     <div>
@@ -610,6 +617,19 @@ export function LoanSubPage() {
               <div>
                 <Label>Amount</Label>
                 <Input inputMode="decimal" value={repayAmount} onChange={(e) => setRepayAmount(e.target.value)} />
+              </div>
+              <div>
+                <Label>Received by</Label>
+                <select
+                  className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                  value={repayMethod}
+                  onChange={(e) => setRepayMethod(e.target.value)}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="bank_transfer">Bank transfer</option>
+                  <option value="gcash">GCash</option>
+                  <option value="maya">Maya</option>
+                </select>
               </div>
               <Button onClick={() => recordRepayment.mutate()} disabled={recordRepayment.isPending}>
                 Record repayment

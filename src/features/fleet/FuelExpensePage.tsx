@@ -21,6 +21,7 @@ const fuelSchema = z.object({
   fuel_station: z.string().optional(),
   transaction_date: z.string().min(1),
   odometer_reading: z.number().nonnegative().optional(),
+  payment: z.enum(['cash', 'payable']),
 })
 
 type FuelForm = z.infer<typeof fuelSchema>
@@ -53,7 +54,21 @@ export function FuelExpensePage() {
   const [expDescription, setExpDescription] = useState('')
   const [expAmount, setExpAmount] = useState('')
   const [expDate, setExpDate] = useState(new Date().toISOString().slice(0, 10))
-  const [expOdometer, setExpOdometer] = useState('')
+  const [expPayment, setExpPayment] = useState<'cash' | 'payable'>('cash')
+
+  const { data: categories = [] } = useQuery({
+    queryKey: ['expense-categories'],
+    enabled: isSupabaseConfigured,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('expense_category_map')
+        .select('category, label')
+        .eq('is_active', true)
+        .order('label')
+      if (error) throw error
+      return data as { category: string; label: string }[]
+    },
+  })
 
   const { data: vehicles = [] } = useQuery({
     queryKey: ['vehicles'],
@@ -111,20 +126,28 @@ export function FuelExpensePage() {
     formState: { errors, isSubmitting },
   } = useForm<FuelForm>({
     resolver: zodResolver(fuelSchema),
-    defaultValues: { fuel_type: 'Diesel', transaction_date: new Date().toISOString().slice(0, 10) },
+    defaultValues: {
+      fuel_type: 'Diesel',
+      transaction_date: new Date().toISOString().slice(0, 10),
+      payment: 'cash',
+    },
   })
 
   const saveFuel = useMutation({
     mutationFn: async (values: FuelForm) => {
-      const { error } = await supabase.from('fuel_transactions').insert({
-        reference_number: nextFuelRef(),
-        vehicle_id: values.vehicle_id,
-        fuel_type: values.fuel_type,
-        quantity_liters: values.quantity_liters,
-        unit_price: values.unit_price,
-        fuel_station: values.fuel_station || null,
-        transaction_date: values.transaction_date,
-        odometer_reading: values.odometer_reading ?? null,
+      // Posts the purchase to the ledger in the same transaction (cost of service - fuel; cash or payable)
+      const { error } = await supabase.rpc('record_fuel_purchase', {
+        payload: {
+          reference_number: nextFuelRef(),
+          vehicle_id: values.vehicle_id,
+          fuel_type: values.fuel_type,
+          quantity_liters: values.quantity_liters,
+          unit_price: values.unit_price,
+          fuel_station: values.fuel_station || null,
+          transaction_date: values.transaction_date,
+          odometer_reading: values.odometer_reading ?? null,
+          payment: values.payment,
+        },
       })
       if (error) throw error
     },
@@ -134,6 +157,8 @@ export function FuelExpensePage() {
       setShowForm(false)
       qc.invalidateQueries({ queryKey: ['fuel-transactions'] })
       qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      qc.invalidateQueries({ queryKey: ['fs-balances'] })
+      qc.invalidateQueries({ queryKey: ['finance-ap'] })
     },
     onError: (e: Error) => setFormError(e.message),
   })
@@ -144,14 +169,16 @@ export function FuelExpensePage() {
       if (!amt || amt <= 0) throw new Error('Enter a valid amount.')
       const y = new Date().getFullYear()
       const ref = `EXP-${y}-${Math.floor(Math.random() * 9000) + 1000}`
-      const { error } = await supabase.from('operating_expenses').insert({
-        reference_number: ref,
-        vehicle_id: expVehicleId || null,
-        expense_category: expCategory,
-        description: expDescription || null,
-        amount: amt,
-        expense_date: expDate,
-        odometer_reading: expOdometer ? Number(expOdometer) : null,
+      const { error } = await supabase.rpc('record_operating_expense', {
+        payload: {
+          reference_number: ref,
+          vehicle_id: expVehicleId || null,
+          expense_category: expCategory,
+          description: expDescription || null,
+          amount: amt.toFixed(2),
+          expense_date: expDate,
+          payment: expPayment,
+        },
       })
       if (error) throw error
     },
@@ -159,9 +186,11 @@ export function FuelExpensePage() {
       setShowExpenseForm(false)
       setExpAmount('')
       setExpDescription('')
-      setExpOdometer('')
       qc.invalidateQueries({ queryKey: ['operating-expenses'] })
       qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      qc.invalidateQueries({ queryKey: ['fs-balances'] })
+      qc.invalidateQueries({ queryKey: ['finance-ap'] })
+      qc.invalidateQueries({ queryKey: ['budget-actuals'] })
     },
   })
 
@@ -273,6 +302,17 @@ export function FuelExpensePage() {
                   {...register('odometer_reading', { valueAsNumber: true })}
                 />
               </div>
+              <div>
+                <Label htmlFor="payment">Paid by</Label>
+                <select
+                  id="payment"
+                  className="mt-1 flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                  {...register('payment')}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="payable">On credit (creates a payable)</option>
+                </select>
+              </div>
               {formError ? <p className="md:col-span-2 text-sm text-red-600">{formError}</p> : null}
               <div className="flex gap-2 md:col-span-2">
                 <Button type="submit" disabled={isSubmitting || saveFuel.isPending}>
@@ -308,14 +348,33 @@ export function FuelExpensePage() {
                 ))}
               </select>
             </div>
-            <Input placeholder="Category" value={expCategory} onChange={(e) => setExpCategory(e.target.value)} />
+            <select
+              className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+              value={expCategory}
+              onChange={(e) => setExpCategory(e.target.value)}
+            >
+              {categories.length === 0 ? <option value="operating">Service operating</option> : null}
+              {categories.map((c) => (
+                <option key={c.category} value={c.category}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
             <Input placeholder="Description" value={expDescription} onChange={(e) => setExpDescription(e.target.value)} />
             <Input placeholder="Amount" inputMode="decimal" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} />
             <Input type="date" value={expDate} onChange={(e) => setExpDate(e.target.value)} />
-            <Input placeholder="Odometer (km)" inputMode="decimal" value={expOdometer} onChange={(e) => setExpOdometer(e.target.value)} />
+            <select
+              className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+              value={expPayment}
+              onChange={(e) => setExpPayment(e.target.value as 'cash' | 'payable')}
+            >
+              <option value="cash">Paid in cash</option>
+              <option value="payable">On credit (creates a payable)</option>
+            </select>
             <Button onClick={() => saveExpense.mutate()} disabled={saveExpense.isPending}>
               Save expense
             </Button>
+            {saveExpense.error ? <p className="text-sm text-red-600">{(saveExpense.error as Error).message}</p> : null}
           </CardContent>
         </Card>
       ) : null}

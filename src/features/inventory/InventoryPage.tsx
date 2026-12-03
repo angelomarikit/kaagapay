@@ -18,6 +18,9 @@ export function InventoryPage() {
   const [moveItemId, setMoveItemId] = useState('')
   const [moveQty, setMoveQty] = useState('')
   const [moveType, setMoveType] = useState<'receive' | 'issue'>('receive')
+  const [movePayment, setMovePayment] = useState<'cash' | 'payable'>('cash')
+  const [movePurpose, setMovePurpose] = useState<'sale' | 'maintenance' | 'supplies'>('sale')
+  const [moveUnitCost, setMoveUnitCost] = useState('')
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ['inventory-items'],
@@ -77,14 +80,21 @@ export function InventoryPage() {
         p_item_id: moveItemId,
         p_movement_type: moveType,
         p_quantity: qty,
-        p_reference: moveType === 'receive' ? 'Stock receive' : 'Stock issue',
+        p_reference: moveType === 'receive' ? `RCV-${item.sku}` : `ISS-${item.sku}`,
+        // receive: paid in cash or on credit; issue: where the cost goes (sale, maintenance or supplies)
+        p_payment: moveType === 'receive' ? movePayment : 'cash',
+        p_purpose: moveType === 'issue' ? movePurpose : null,
+        p_unit_cost: moveType === 'receive' && moveUnitCost.trim() ? Number(moveUnitCost) : null,
       })
       if (error) throw error
     },
     onSuccess: () => {
       setMoveQty('')
+      setMoveUnitCost('')
       qc.invalidateQueries({ queryKey: ['inventory-items'] })
       qc.invalidateQueries({ queryKey: ['inventory-movements'] })
+      qc.invalidateQueries({ queryKey: ['fs-balances'] })
+      qc.invalidateQueries({ queryKey: ['finance-ap'] })
     },
   })
 
@@ -136,6 +146,34 @@ export function InventoryPage() {
             </div>
             <RequestMoveType moveType={moveType} setMoveType={setMoveType} />
             <Input placeholder="Quantity" inputMode="decimal" value={moveQty} onChange={(e) => setMoveQty(e.target.value)} />
+            {moveType === 'receive' ? (
+              <>
+                <Input
+                  placeholder="Unit cost (blank keeps current cost)"
+                  inputMode="decimal"
+                  value={moveUnitCost}
+                  onChange={(e) => setMoveUnitCost(e.target.value)}
+                />
+                <select
+                  className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                  value={movePayment}
+                  onChange={(e) => setMovePayment(e.target.value as 'cash' | 'payable')}
+                >
+                  <option value="cash">Paid in cash</option>
+                  <option value="payable">On credit (creates a payable)</option>
+                </select>
+              </>
+            ) : (
+              <select
+                className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                value={movePurpose}
+                onChange={(e) => setMovePurpose(e.target.value as 'sale' | 'maintenance' | 'supplies')}
+              >
+                <option value="sale">Issued for sale (cost of sales)</option>
+                <option value="maintenance">Used for vehicle maintenance</option>
+                <option value="supplies">Office / other supplies</option>
+              </select>
+            )}
             <Button onClick={() => stockMove.mutate()} disabled={stockMove.isPending}>
               Post movement
             </Button>

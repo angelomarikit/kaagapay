@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bus,
   Calculator,
+  ClipboardCheck,
   Coins,
   FileText,
   Fuel,
@@ -15,6 +16,7 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react'
+import { NOTE_SPECS } from '@/lib/fsConfig'
 
 export type NavItem = {
   title: string
@@ -70,6 +72,34 @@ export const adminNavigation: NavItem[] = [
       { title: 'Cash & Bank', href: '/admin/finance/cash-bank' },
       { title: 'Financial Reports', href: '/admin/finance/reports' },
       { title: 'Budget & Expenses', href: '/admin/finance/budget' },
+    ],
+  },
+  {
+    title: 'Operations',
+    icon: ClipboardCheck,
+    children: [
+      { title: 'Operations Inbox', href: '/admin/operations' },
+      {
+        title: 'Financial Statements',
+        children: [
+          { title: 'Financial Condition', href: '/admin/operations/statements/financial-condition' },
+          { title: 'Operations', href: '/admin/operations/statements/operations' },
+          { title: 'Cash Flows', href: '/admin/operations/statements/cash-flows' },
+          { title: 'Changes in Equity', href: '/admin/operations/statements/changes-in-equity' },
+        ],
+      },
+      {
+        title: 'Notes to Statements',
+        children: [
+          { title: 'All notes', href: '/admin/operations/notes' },
+          ...NOTE_SPECS.map((n) => ({ title: n.title, href: `/admin/operations/notes/${n.key}` })),
+        ],
+      },
+      { title: 'Fixed Assets', href: '/admin/operations/fixed-assets' },
+      { title: 'Period Close', href: '/admin/operations/period-close' },
+      { title: 'Surplus Distribution', href: '/admin/operations/surplus-distribution' },
+      { title: 'Opening Balances', href: '/admin/operations/opening-balances' },
+      { title: 'Account Map', href: '/admin/operations/account-map' },
     ],
   },
   { title: 'Payroll & Benefits', href: '/admin/payroll', icon: Coins },

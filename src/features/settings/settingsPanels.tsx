@@ -916,3 +916,66 @@ export function SystemMaintenancePanel() {
     </SettingsSectionLayout>
   )
 }
+export function SurplusDistributionPanel() {
+  return (
+    <JsonSettingForm
+      settingKey="surplus_distribution"
+      title="Surplus Distribution"
+      description="Percentages of positive net surplus allocated at year-end close. The remainder goes to interest on share capital and patronage refund (split decided by the Board at close)."
+      defaults={{ reserve: '10', cetf_local: '5', cetf_apex: '5', optional: '7', community: '3' }}
+      fields={[
+        { key: 'reserve', label: 'Reserve Fund %', type: 'number' },
+        { key: 'cetf_local', label: 'Cooperative Education and Training Fund (local) %', type: 'number' },
+        { key: 'cetf_apex', label: 'Due to CETF (Apex) %', type: 'number' },
+        { key: 'optional', label: 'Optional Fund %', type: 'number' },
+        { key: 'community', label: 'Community Development Fund %', type: 'number' },
+      ]}
+    />
+  )
+}
+
+export function LoanProvisionPanel() {
+  return (
+    <JsonSettingForm
+      settingKey="loan_provision_rates"
+      title="Loan Provision Rates"
+      description="Allowance for probable losses as a percent of outstanding principal, by days past due. Rates are set by the Board with the auditor; month-end uses them automatically."
+      defaults={{ current: '0', d1_30: '0', d31_90: '0', d91_180: '0', d181_360: '0', d361_plus: '0' }}
+      fields={[
+        { key: 'current', label: 'Current (not past due) %', type: 'number' },
+        { key: 'd1_30', label: '1-30 days past due %', type: 'number' },
+        { key: 'd31_90', label: '31-90 days past due %', type: 'number' },
+        { key: 'd91_180', label: '91-180 days past due %', type: 'number' },
+        { key: 'd181_360', label: '181-360 days past due %', type: 'number' },
+        { key: 'd361_plus', label: 'Over 360 days past due %', type: 'number' },
+      ]}
+    />
+  )
+}
+
+export function PayrollStatutoryPanel() {
+  return (
+    <JsonSettingForm
+      settingKey="payroll_statutory"
+      title="Payroll Statutory Rates"
+      description="Combined SSS, PhilHealth and Pag-IBIG rates applied when a payroll run is created (employee) and approved (employer share)."
+      defaults={{ employee_rate_percent: '0', employer_rate_percent: '0' }}
+      fields={[
+        { key: 'employee_rate_percent', label: 'Employee deduction % of gross', type: 'number' },
+        { key: 'employer_rate_percent', label: 'Employer share % of gross', type: 'number' },
+      ]}
+    />
+  )
+}
+
+export function LoanServiceFeePanel() {
+  return (
+    <JsonSettingForm
+      settingKey="loan_service_fee"
+      title="Loan Service Fee"
+      description="Service fee deducted from loan proceeds at approval, as a percent of the requested principal."
+      defaults={{ percent: '0' }}
+      fields={[{ key: 'percent', label: 'Service fee %', type: 'number' }]}
+    />
+  )
+}

@@ -20,6 +20,13 @@ export function MaintenancePage() {
   const [partsCost, setPartsCost] = useState('0')
   const [notes, setNotes] = useState('')
   const [odometer, setOdometer] = useState('')
+  const [payment, setPayment] = useState<'cash' | 'payable'>('cash')
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['maintenance'] })
+    qc.invalidateQueries({ queryKey: ['fs-balances'] })
+    qc.invalidateQueries({ queryKey: ['finance-ap'] })
+  }
 
   const { data = [], isLoading } = useQuery({
     queryKey: ['maintenance'],
@@ -46,23 +53,34 @@ export function MaintenancePage() {
   const create = useMutation({
     mutationFn: async () => {
       if (!vehicleId) throw new Error('Select a vehicle.')
-      const { error } = await supabase.from('maintenance_records').insert({
-        vehicle_id: vehicleId,
-        maintenance_type: maintenanceType,
-        status,
-        service_provider: provider || null,
-        labor_cost: Number(laborCost) || 0,
-        parts_cost: Number(partsCost) || 0,
-        notes: notes || null,
-        odometer_reading: odometer ? Number(odometer) : null,
-        completed_at: status === 'completed' ? new Date().toISOString() : null,
+      // Completed records post to the ledger in the same transaction (repair and maintenance; cash or payable)
+      const { error } = await supabase.rpc('record_maintenance', {
+        payload: {
+          vehicle_id: vehicleId,
+          maintenance_type: maintenanceType,
+          status,
+          service_provider: provider || null,
+          labor_cost: Number(laborCost) || 0,
+          parts_cost: Number(partsCost) || 0,
+          notes: notes || null,
+          odometer_reading: odometer ? Number(odometer) : null,
+          payment,
+        },
       })
       if (error) throw error
     },
     onSuccess: () => {
       setOpen(false)
-      qc.invalidateQueries({ queryKey: ['maintenance'] })
+      invalidate()
     },
+  })
+
+  const complete = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('complete_maintenance', { p_id: id, p_payment: payment })
+      if (error) throw error
+    },
+    onSuccess: invalidate,
   })
 
   return (
@@ -123,6 +141,18 @@ export function MaintenancePage() {
               </select>
             </div>
             <div>
+              <Label htmlFor="payment">Paid by (applies when completed)</Label>
+              <select
+                id="payment"
+                className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                value={payment}
+                onChange={(e) => setPayment(e.target.value as 'cash' | 'payable')}
+              >
+                <option value="cash">Cash</option>
+                <option value="payable">On credit (creates a payable)</option>
+              </select>
+            </div>
+            <div>
               <Label htmlFor="provider">Service provider</Label>
               <Input id="provider" value={provider} onChange={(e) => setProvider(e.target.value)} />
             </div>
@@ -169,6 +199,7 @@ export function MaintenancePage() {
                   <th className="px-4 py-3 text-left">Type</th>
                   <th className="px-4 py-3 text-left">Status</th>
                   <th className="px-4 py-3 text-left">Total</th>
+                  <th className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody>
@@ -187,6 +218,13 @@ export function MaintenancePage() {
                       <td className="px-4 py-3">{r.status}</td>
                       <td className="px-4 py-3">
                         <CurrencyDisplay amount={r.total_cost} />
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {r.status !== 'completed' ? (
+                          <Button size="sm" variant="outline" disabled={complete.isPending} onClick={() => complete.mutate(r.id)}>
+                            Mark completed
+                          </Button>
+                        ) : null}
                       </td>
                     </tr>
                   )

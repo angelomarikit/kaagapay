@@ -19,6 +19,18 @@ export function ContributionsPage() {
   const [amount, setAmount] = useState('')
   const [receipt, setReceipt] = useState('')
   const [notes, setNotes] = useState('')
+  const [categoryId, setCategoryId] = useState('')
+  const [method, setMethod] = useState('cash')
+
+  const { data: categories = [] } = useQuery({
+    queryKey: ['contribution-categories'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('contribution_categories').select('id, code, name').order('name')
+      if (error) throw error
+      return data as { id: string; code: string; name: string }[]
+    },
+    enabled: open,
+  })
 
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ['contributions'],
@@ -62,6 +74,8 @@ export function ContributionsPage() {
         payload: {
           member_id: memberId,
           amount: amt.toFixed(2),
+          category_id: categoryId || null,
+          payment_method: method,
           receipt_reference: receipt || null,
           notes: notes || null,
         },
@@ -77,6 +91,7 @@ export function ContributionsPage() {
       setNotes('')
       qc.invalidateQueries({ queryKey: ['contributions'] })
       qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      qc.invalidateQueries({ queryKey: ['fs-balances'] })
       qc.invalidateQueries({ queryKey: ['dashboard-recent'] })
     },
   })
@@ -112,6 +127,36 @@ export function ContributionsPage() {
                     {m.full_name} ({m.member_code}){m.status !== 'active' ? ` — ${m.status}` : ''}
                   </option>
                 ))}
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="category">Contribution type</Label>
+              <select
+                id="category"
+                className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+              >
+                <option value="">Share capital (default)</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="method">Received by</Label>
+              <select
+                id="method"
+                className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                value={method}
+                onChange={(e) => setMethod(e.target.value)}
+              >
+                <option value="cash">Cash</option>
+                <option value="bank_transfer">Bank transfer</option>
+                <option value="gcash">GCash</option>
+                <option value="maya">Maya</option>
               </select>
             </div>
             <div>

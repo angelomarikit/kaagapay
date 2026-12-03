@@ -62,6 +62,26 @@ export const settingsGroups: SettingsGroup[] = [
         slug: 'bank-accounts',
         description: 'Cash and bank accounts linked to the ledger.',
       },
+      {
+        title: 'Surplus Distribution',
+        slug: 'surplus-distribution',
+        description: 'Reserve, education, optional and community fund percentages.',
+      },
+      {
+        title: 'Loan Provision Rates',
+        slug: 'loan-provision',
+        description: 'Allowance for probable losses by days past due.',
+      },
+      {
+        title: 'Payroll Statutory Rates',
+        slug: 'payroll-statutory',
+        description: 'Employee and employer SSS/PhilHealth/Pag-IBIG rates.',
+      },
+      {
+        title: 'Loan Service Fee',
+        slug: 'loan-service-fee',
+        description: 'Service fee percent deducted at loan approval.',
+      },
     ],
   },
   {

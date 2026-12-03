@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { BookOpen, CalendarDays, FileStack, Search } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,6 +13,9 @@ import { CurrencyDisplay } from '@/components/shared/CurrencyDisplay'
 import { formatPeso } from '@/lib/money'
 import { supabase } from '@/lib/supabase'
 import { BudgetExpensesSection } from '@/features/finance/BudgetExpensesSection'
+import { AccountsPayableSection } from '@/features/finance/AccountsPayableSection'
+import { fetchBalances, yearRange } from '@/features/operations/statementShared'
+import { buildFinancialCondition, buildOperations } from '@/lib/statements'
 
 const meta: Record<string, { title: string; description: string }> = {
   'general-ledger': {
@@ -140,16 +143,6 @@ export function FinanceSubPage() {
     return journals.filter((j) => j.entry_date.startsWith(prefix)).length
   }, [journals])
 
-  const { data: payables = [] } = useQuery({
-    queryKey: ['finance-ap'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('accounts_payable').select('*').order('due_date', { ascending: true }).limit(50)
-      if (error) throw error
-      return data as Record<string, unknown>[]
-    },
-    enabled: section === 'accounts-payable',
-  })
-
   const { data: receivables } = useQuery({
     queryKey: ['finance-ar'],
     queryFn: async () => {
@@ -179,36 +172,22 @@ export function FinanceSubPage() {
   const { data: reportSummary } = useQuery({
     queryKey: ['finance-report-summary'],
     queryFn: async () => {
-      const [{ data: coa }, { data: entries }] = await Promise.all([
-        supabase.from('chart_of_accounts').select('id, account_type'),
-        supabase.from('journal_entries').select('id').eq('status', 'posted'),
-      ])
-      if (!entries?.length) return { income: 0, expense: 0, assets: 0, liabilities: 0 }
-      const typeById = new Map((coa ?? []).map((a) => [(a as { id: string }).id, (a as { account_type: string }).account_type]))
-      const { data: lines, error } = await supabase
-        .from('journal_lines')
-        .select('journal_entry_id, account_id, debit, credit')
-        .in('journal_entry_id', entries.map((e) => (e as { id: string }).id))
-      if (error) throw error
-      let income = 0
-      let expense = 0
-      let assets = 0
-      let liabilities = 0
-      for (const line of lines ?? []) {
-        const l = line as { account_id: string; debit: string; credit: string }
-        const t = typeById.get(l.account_id)
-        const d = Number(l.debit)
-        const c = Number(l.credit)
-        if (t === 'income') income += c - d
-        if (t === 'expense') expense += d - c
-        if (t === 'asset') assets += d - c
-        if (t === 'liability') liabilities += c - d
+      const year = new Date().getFullYear()
+      const range = yearRange(year)
+      const balances = await fetchBalances(range.from, range.to)
+      const ops = buildOperations(balances)
+      const fc = buildFinancialCondition(balances)
+      return {
+        income: ops.totalRevenue / 100,
+        expense: ops.totalExpenses / 100,
+        net: ops.netSurplus / 100,
+        assets: fc.totalAssets / 100,
+        liabilities: fc.totalLiabilities / 100,
+        equity: fc.totalEquity / 100,
       }
-      return { income, expense, assets, liabilities }
     },
     enabled: section === 'reports',
   })
-
   const { data: cashAccounts = [] } = useQuery({
     queryKey: ['finance-cash'],
     queryFn: async () => {
@@ -376,9 +355,7 @@ export function FinanceSubPage() {
         </div>
       ) : null}
 
-      {section === 'accounts-payable' ? (
-        <LedgerTable rows={payables} empty="No payables recorded." />
-      ) : null}
+      {section === 'accounts-payable' ? <AccountsPayableSection /> : null}
 
       {section === 'cash-bank' ? (
         <LedgerTable rows={cashAccounts as Record<string, unknown>[]} empty="No cash/bank accounts." />
@@ -399,14 +376,21 @@ export function FinanceSubPage() {
             </div>
             <div>
               <p className="text-xs text-slate-500">Net</p>
-              <p className="text-xl font-bold text-green-700">{formatPeso(reportSummary.income - reportSummary.expense)}</p>
+              <p className="text-xl font-bold text-green-700">{formatPeso(reportSummary.net)}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">Assets / Liabilities</p>
+              <p className="text-xs text-slate-500">Assets / Liabilities / Equity</p>
               <p className="text-sm font-medium text-navy">
-                {formatPeso(reportSummary.assets)} / {formatPeso(reportSummary.liabilities)}
+                {formatPeso(reportSummary.assets)} / {formatPeso(reportSummary.liabilities)} / {formatPeso(reportSummary.equity)}
               </p>
             </div>
+            <p className="text-sm text-slate-600 sm:col-span-2 lg:col-span-4">
+              Figures are the current-year statements computed from the ledger. Open the full statements under{' '}
+              <Link className="font-medium text-brand-blue hover:underline" to="/admin/operations/statements/financial-condition">
+                Operations
+              </Link>
+              .
+            </p>
           </CardContent>
         </Card>
       ) : null}

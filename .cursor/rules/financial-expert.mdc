@@ -1,0 +1,21 @@
+---
+description: Accounting, ledger, statements, member balances, and anything that moves money in KAAGAPAY
+alwaysApply: false
+globs:
+  - "supabase/migrations/**/*.sql"
+  - "src/features/finance/**"
+  - "src/features/operations/**"
+  - "src/lib/statements*"
+---
+
+# Financial expert rule
+
+Before changing anything that posts to the ledger or builds a statement, read `docs/FINANCIAL_EXPERT.md` and run its section 1 checklist.
+
+- Post only through `post_ledger_entry` (or an RPC that calls it). Never insert into `journal_entries` or `journal_lines` from the app.
+- Take accounts from `gl_account_map`, `contribution_categories.gl_account_id`, or `expense_category_map`. Do not hard-code account codes in SQL or TypeScript.
+- Keep every posting idempotent and period-lock safe.
+- Tag member and loan lines with `member_id` and `loan_id`.
+- Read rates and percentages from `system_settings`.
+- Route anything that needs judgment to the Operations Inbox. Do not guess.
+- State clearly what was verified against a live database and what was only checked in code.

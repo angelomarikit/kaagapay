@@ -42,6 +42,19 @@ import { OperationsLayout } from '@/layouts/OperationsLayout'
 import { DriverQrPage } from '@/features/operations/DriverQrPage'
 import { DispatcherScannerPage } from '@/features/operations/DispatcherScannerPage'
 import { DriversPage } from '@/features/fleet/DriversPage'
+import { OperationsInboxPage } from '@/features/operations/OperationsInboxPage'
+import {
+  CashFlowsPage,
+  ChangesInEquityPage,
+  FinancialConditionPage,
+  OperationsStatementPage,
+} from '@/features/operations/StatementPages'
+import { NotePage, NotesIndexPage } from '@/features/operations/NotePages'
+import { FixedAssetsPage } from '@/features/operations/FixedAssetsPage'
+import { PeriodClosePage } from '@/features/operations/PeriodClosePage'
+import { SurplusDistributionPage } from '@/features/operations/SurplusDistributionPage'
+import { OpeningBalancesPage } from '@/features/operations/OpeningBalancesPage'
+import { AccountMapPage } from '@/features/operations/AccountMapPage'
 
 function AdminShell({ children }: { children: ReactNode }) {
   return <AdminLayout>{children}</AdminLayout>
@@ -104,6 +117,18 @@ export const router = createBrowserRouter([
           { path: '/admin/reports', element: <AdminShell><ReportsPage /></AdminShell> },
           { path: '/admin/settings', element: <AdminShell><SettingsPage /></AdminShell> },
           { path: '/admin/settings/:slug', element: <AdminShell><SettingsSectionPage /></AdminShell> },
+          { path: '/admin/operations', element: <AdminShell><OperationsInboxPage /></AdminShell> },
+          { path: '/admin/operations/statements/financial-condition', element: <AdminShell><FinancialConditionPage /></AdminShell> },
+          { path: '/admin/operations/statements/operations', element: <AdminShell><OperationsStatementPage /></AdminShell> },
+          { path: '/admin/operations/statements/cash-flows', element: <AdminShell><CashFlowsPage /></AdminShell> },
+          { path: '/admin/operations/statements/changes-in-equity', element: <AdminShell><ChangesInEquityPage /></AdminShell> },
+          { path: '/admin/operations/notes', element: <AdminShell><NotesIndexPage /></AdminShell> },
+          { path: '/admin/operations/notes/:noteKey', element: <AdminShell><NotePage /></AdminShell> },
+          { path: '/admin/operations/fixed-assets', element: <AdminShell><FixedAssetsPage /></AdminShell> },
+          { path: '/admin/operations/period-close', element: <AdminShell><PeriodClosePage /></AdminShell> },
+          { path: '/admin/operations/surplus-distribution', element: <AdminShell><SurplusDistributionPage /></AdminShell> },
+          { path: '/admin/operations/opening-balances', element: <AdminShell><OpeningBalancesPage /></AdminShell> },
+          { path: '/admin/operations/account-map', element: <AdminShell><AccountMapPage /></AdminShell> },
           { path: '/admin/payroll', element: <AdminShell><PayrollPage /></AdminShell> },
           { path: '/admin/inventory', element: <AdminShell><InventoryPage /></AdminShell> },
           { path: '/admin/documents', element: <AdminShell><DocumentsPage /></AdminShell> },

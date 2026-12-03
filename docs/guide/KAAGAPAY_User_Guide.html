@@ -6,620 +6,464 @@
 <style>
   @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
   * { box-sizing: border-box; }
-  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1e293b; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.55; color: #1e293b; }
   h1 { font-size: 22pt; color: #0f2a52; margin: 0 0 4pt; }
-  h2 { font-size: 15pt; color: #0f2a52; border-bottom: 2px solid #1d4ed8; padding-bottom: 3pt; margin: 22pt 0 8pt; page-break-after: avoid; }
-  h3 { font-size: 12pt; color: #1d4ed8; margin: 14pt 0 4pt; page-break-after: avoid; }
-  h4 { font-size: 10.5pt; margin: 8pt 0 2pt; color: #0f2a52; }
-  p { margin: 4pt 0 6pt; }
+  h2 { font-size: 14.5pt; color: #0f2a52; border-bottom: 2px solid #1d4ed8; padding-bottom: 4pt; margin: 20pt 0 8pt; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #1d4ed8; margin: 13pt 0 4pt; page-break-after: avoid; }
+  p { margin: 4pt 0 7pt; }
   ul, ol { margin: 3pt 0 8pt 18pt; padding: 0; }
-  li { margin: 2pt 0; }
-  code, .path { font-family: Consolas, monospace; font-size: 9.5pt; background: #eef2ff; padding: 0 3pt; border-radius: 3px; }
-  .cover { text-align: center; padding-top: 90mm; page-break-after: always; }
-  .cover h1 { font-size: 34pt; }
-  .cover .sub { font-size: 14pt; color: #475569; margin-top: 8pt; }
-  .cover .meta { margin-top: 40pt; color: #64748b; font-size: 10pt; }
+  li { margin: 2.5pt 0; }
+  .cover { text-align: center; padding-top: 52mm; page-break-after: always; }
+  .cover img { width: 260px; height: auto; margin-bottom: 18pt; }
+  .cover h1 { font-size: 32pt; letter-spacing: 0.5pt; }
+  .cover .sub { font-size: 14pt; color: #334155; margin-top: 8pt; font-weight: 600; }
+  .cover .desc { font-size: 11pt; color: #475569; margin-top: 6pt; max-width: 420px; margin-left: auto; margin-right: auto; }
+  .cover .meta { margin-top: 46pt; color: #64748b; font-size: 10pt; border-top: 1px solid #cbd5e1; padding-top: 14pt; display: inline-block; min-width: 280px; }
   table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; page-break-inside: auto; }
   tr { page-break-inside: avoid; }
-  th { background: #0f2a52; color: #fff; text-align: left; padding: 4pt 6pt; font-size: 9.5pt; }
-  td { border: 1px solid #cbd5e1; padding: 4pt 6pt; vertical-align: top; font-size: 9.5pt; }
+  th { background: #0f2a52; color: #fff; text-align: left; padding: 5pt 7pt; font-size: 9.5pt; }
+  td { border: 1px solid #cbd5e1; padding: 5pt 7pt; vertical-align: top; font-size: 9.5pt; }
   tr:nth-child(even) td { background: #f8fafc; }
-  .box { border-left: 4px solid #1d4ed8; background: #eff6ff; padding: 6pt 10pt; margin: 8pt 0; page-break-inside: avoid; }
+  .box { border-left: 4px solid #1d4ed8; background: #eff6ff; padding: 7pt 11pt; margin: 8pt 0; page-break-inside: avoid; border-radius: 0 4px 4px 0; }
   .warn { border-left-color: #d97706; background: #fffbeb; }
   .ok { border-left-color: #16a34a; background: #f0fdf4; }
-  .who { display: inline-block; background: #0f2a52; color: #fff; font-size: 8.5pt; padding: 1pt 7pt; border-radius: 9pt; margin-right: 4pt; }
+  .who { display: inline-block; background: #0f2a52; color: #fff; font-size: 8.5pt; padding: 1.5pt 8pt; border-radius: 9pt; margin-right: 6pt; font-weight: 600; }
   .pb { page-break-before: always; }
-  .toc li { margin: 3pt 0; }
   .toc { columns: 2; column-gap: 24pt; list-style: none; margin-left: 0; }
+  .toc li { margin: 4pt 0; font-size: 10pt; }
   .small { font-size: 9pt; color: #64748b; }
 </style>
 </head>
 <body>
 
 <div class="cover">
+  <img src="../../public/branding/logo-source.jpg" alt="KAAGAPAY Logo" />
   <h1>KAAGAPAY</h1>
-  <div class="sub">Cooperative ERP &mdash; User Guide</div>
-  <div class="sub" style="font-size:11pt">Step-by-step instructions and what every function does</div>
-  <div class="meta">Kaagapay Multi-Purpose and Transport Service Cooperative<br/>Version of December 3, 2026</div>
+  <div class="sub">Cooperative Management System &mdash; User Guide</div>
+  <div class="desc">A practical, plain-language handbook explaining every screen, what each piece of information is for, and how to complete daily, monthly, and yearly cooperative tasks.</div>
+  <div class="meta">
+    Kaagapay Multi-Purpose and Transport Service Cooperative (KMPTSC)<br />
+    For Administrators, Staff, Encoders, Dispatchers, Drivers &amp; Members<br />
+    Updated December 2026
+  </div>
 </div>
 
-<h2 style="margin-top:0">Contents</h2>
+<h2 style="margin-top:0">Table of Contents</h2>
 <ol class="toc">
-  <li>1. How the system works (read first)</li>
-  <li>2. Who uses what (roles)</li>
-  <li>3. First-time setup checklist</li>
-  <li>4. Creating and linking accounts</li>
-  <li>5. Membership and contributions</li>
-  <li>6. Daily Collections (POS)</li>
-  <li>7. Transport &amp; Fleet, Dispatch, Driver QR</li>
-  <li>8. Fuel, expenses and maintenance</li>
-  <li>9. Loans &amp; Financing</li>
-  <li>10. Inventory</li>
-  <li>11. Payroll &amp; Benefits</li>
-  <li>12. Accounts Payable and Budget</li>
-  <li>13. Operations: Inbox</li>
-  <li>14. Operations: the four financial statements</li>
-  <li>15. Operations: Notes to Statements</li>
-  <li>16. Operations: Fixed Assets</li>
-  <li>17. Operations: Opening Balances</li>
-  <li>18. Operations: Period Close (monthly)</li>
-  <li>19. Operations: Year-end and Surplus Distribution</li>
-  <li>20. Operations: Account Map</li>
-  <li>21. Settings that matter</li>
-  <li>22. Member portal</li>
-  <li>23. Routine calendar (daily / monthly / yearly)</li>
-  <li>24. What each action posts to the books</li>
-  <li>25. Troubleshooting</li>
-  <li>26. Items the Board and auditor must decide</li>
-  <li>27. The Encoder: daily collection and cash disbursement</li>
-  <li>28. Printing and scanning driver QR codes</li>
-  <li>29. Officers and positions</li>
-  <li>30. Security: who can do what</li>
+  <li><b>1.</b> How KAAGAPAY Works</li>
+  <li><b>2.</b> Roles &amp; Who Uses What</li>
+  <li><b>3.</b> First-Time Setup Checklist</li>
+  <li><b>4.</b> Managing User Accounts &amp; Logins</li>
+  <li><b>5.</b> Membership, Contributions &amp; Officers</li>
+  <li><b>6.</b> Daily Collections (POS)</li>
+  <li><b>7.</b> Transport, Fleet &amp; Dispatch Locations</li>
+  <li><b>8.</b> Driver QR Codes &amp; Dispatcher Scanning</li>
+  <li><b>9.</b> Fuel, Expenses &amp; Vehicle Maintenance</li>
+  <li><b>10.</b> Loans &amp; Financing</li>
+  <li><b>11.</b> Encoder Desk (Daily Sheets &amp; Reports)</li>
+  <li><b>12.</b> Inventory Management</li>
+  <li><b>13.</b> Payroll &amp; Benefits</li>
+  <li><b>14.</b> Accounting, Payables &amp; Budget</li>
+  <li><b>15.</b> Operations Inbox (Daily Checklist)</li>
+  <li><b>16.</b> Financial Statements &amp; Notes</li>
+  <li><b>17.</b> Fixed Assets &amp; Opening Balances</li>
+  <li><b>18.</b> Monthly Period Close &amp; Year-End Distribution</li>
+  <li><b>19.</b> Account Map &amp; Cooperative Settings</li>
+  <li><b>20.</b> Member Portal &amp; Driver Portal</li>
+  <li><b>21.</b> Daily, Monthly &amp; Yearly Routine</li>
+  <li><b>22.</b> Common Questions &amp; Troubleshooting</li>
 </ol>
 
-<h2 class="pb">1. How the system works (read first)</h2>
-<p>KAAGAPAY keeps <b>one set of books</b> (the general ledger). You do not type journal entries. Every action in the system &mdash; a fare collected, a share capital payment, a loan repayment, a fuel purchase, a payroll approval &mdash; automatically posts a balanced entry to the ledger. The four financial statements and all the notes are then <b>computed live from that ledger</b>, so they are always up to date and always agree with each other.</p>
-<div class="box ok"><b>The minimum-supervision idea.</b> Staff do their normal work in the normal screens. The system does the bookkeeping. Only a few things need a human decision, and they all show up in one place: the <b>Operations Inbox</b>.</div>
-<h3>What is automatic</h3>
+<h2 class="pb">1. How KAAGAPAY Works</h2>
+<p>KAAGAPAY brings all of the cooperative&rsquo;s daily work &mdash; membership, transport dispatch, daily collections, cash disbursements, loans, payroll, and financial reporting &mdash; into <b>one connected system</b>.</p>
+<p>You do not need to manually prepare accounting entries or re-type numbers into spreadsheets. Whenever staff or the encoder record a real-life transaction (such as a fare collection, a member&rsquo;s savings deposit, a loan payment, a fuel purchase, or payroll), the system automatically updates the cooperative&rsquo;s books, the member&rsquo;s balance, and the financial statements at the same time.</p>
+
+<div class="box ok"><b>Designed for everyday staff.</b> Just record what happened on the proper screen. The system handles the bookkeeping automatically and alerts you in one place &mdash; the <b>Operations Inbox</b> &mdash; whenever something needs your review or approval.</div>
+
+<h3>What the system handles automatically</h3>
 <ul>
-  <li>Every posting listed in Section 24 (collections, contributions, loans, fuel, expenses, maintenance, payroll, inventory, payables).</li>
-  <li>Member and loan balances (each ledger line is tagged to the member and loan).</li>
-  <li>Depreciation, loan reclassification (current / past due) and loan loss provision &mdash; run with one click at month-end.</li>
-  <li>Statements and notes, with a prior-year column, plus Print/PDF, CSV and Excel export.</li>
+  <li><b>Instant bookkeeping:</b> Collections, contributions, encoder sheets, loans, fuel, expenses, maintenance, payroll, inventory, and supplier payments are recorded in the cooperative&rsquo;s books automatically.</li>
+  <li><b>Member and loan balances:</b> Every member&rsquo;s savings, share capital, and loan balances update right away and appear in their Member Portal.</li>
+  <li><b>Month-end adjustments:</b> Monthly depreciation, past-due loan updates, and loan loss allowances are calculated with one click during Period Close.</li>
+  <li><b>Ready-to-print statements:</b> All four financial statements and their supporting notes are generated live, with prior-year comparisons and Print/PDF, CSV, and Excel export.</li>
 </ul>
-<h3>What needs a person (and only this)</h3>
-<ol>
-  <li><b>Approve loans</b> (Loans &rarr; Loan Applications).</li>
-  <li><b>Verify digital payments</b> (GCash, Maya, QR Ph, bank transfer): one click. The entry posts only after you verify.</li>
-  <li><b>Month-end:</b> two clicks (Run month-end, then Close month).</li>
-  <li><b>Year-end:</b> close the fiscal year; the Board decides how to split the remainder between interest on share capital and patronage refund.</li>
-  <li><b>Clear the Operations Inbox</b> when it shows an item (e.g. an expense category with no account, or provision rates not set).</li>
-</ol>
-<div class="box warn"><b>Never delete or edit past entries.</b> The books are append-only. A mistake is corrected by reopening a closed month (with a recorded reason) or by a correcting entry, never by deleting. Closed months are locked and nothing can be posted into them.</div>
 
-<h2>2. Who uses what (roles)</h2>
+<h3>What always requires a person&rsquo;s approval</h3>
+<ol>
+  <li><b>Membership &amp; Loan approvals:</b> Staff review and approve new members and loan applications.</li>
+  <li><b>Digital payment verification:</b> GCash, Maya, QR Ph, and bank transfer collections stay pending until staff confirm that the money actually arrived.</li>
+  <li><b>Encoder entry review:</b> Administrators review and verify the encoder&rsquo;s daily entries.</li>
+  <li><b>Month-end and year-end closing:</b> Management reviews the numbers, closes each month, and enters the Board&rsquo;s year-end surplus distribution decision.</li>
+</ol>
+
+<div class="box warn"><b>Important rule &mdash; never erase past records.</b> Financial records are kept permanently for audit transparency. If a mistake happens, use the <b>Void</b> button (with a reason) and re-enter the correct details. Closed months are locked so past reports never change unexpectedly.</div>
+
+<h2>2. Roles &amp; Who Uses What</h2>
+<p>Every person signs in on the same Login page. KAAGAPAY automatically opens the right workspace based on their assigned role:</p>
 <table>
-  <tr><th style="width:22%">Role</th><th>Signs in at</th><th>What they can do</th></tr>
-  <tr><td><b>Admin / Staff</b></td><td><span class="path">/admin</span></td><td>All admin modules: membership, fleet, collections, loans, finance, Operations (statements, close), payroll, inventory, documents, settings.</td></tr>
-  <tr><td><b>Encoder</b></td><td><span class="path">/encoder</span></td><td>Types the Daily Collection Report and Cash Disbursement, records member savings, share capital, loan payments and withdrawals, moves cash between funds, prints each driver&rsquo;s QR, and prints the monthly report. Cannot see the ledger, approve loans or change settings (Section 27).</td></tr>
-  <tr><td><b>Dispatcher</b></td><td><span class="path">/dispatcher</span></td><td>Scans each driver&rsquo;s printed QR with the phone camera to log the driver&rsquo;s trip. Sees today&rsquo;s scan count and recent scans.</td></tr>
-  <tr><td><b>Driver</b></td><td><span class="path">/driver</span></td><td>Is also a member, so gets every member page (account, loans, savings, transactions, statements, services, settings) plus a <b>Driver</b> menu: Driver Home, My Trip QR (print on A4), My Trips (where each dispatch works, vehicle, passengers) and My Vehicle (assigned unit and service history).</td></tr>
-  <tr><td><b>Member</b></td><td><span class="path">/member</span></td><td>Own account, loans and applications, savings, transactions, statements, profile. Members only ever see their own records.</td></tr>
+  <tr><th style="width:22%">Role</th><th style="width:24%">Workspace</th><th>Purpose &amp; What They Can Do</th></tr>
+  <tr><td><b>Administrator / Staff</b></td><td>Admin Portal</td><td>Full access to cooperative operations: Membership, Fleet &amp; Dispatch, Daily Collections, Loans, Accounting &amp; Finance, Operations (Inbox, Financial Statements, Period Close), Payroll, Inventory, Documents, User Management, Settings, and User Guides.</td></tr>
+  <tr><td><b>Encoder</b></td><td>Encoder Desk</td><td>Records the cooperative&rsquo;s Daily Collection Report, Cash Disbursements, Member Transactions (savings, share capital, loan payments, withdrawals), and Fund Transfers. Can print driver QR codes, export the Monthly Report, review her own entries, and read the User Guides. Cannot change settings, approve loans, or edit accounting rules.</td></tr>
+  <tr><td><b>Dispatcher</b></td><td>Dispatcher Scanner</td><td>Uses a phone or tablet camera to scan each driver&rsquo;s printed QR code during boarding, automatically counting passengers and tracking today&rsquo;s active trips.</td></tr>
+  <tr><td><b>Driver</b></td><td>Driver &amp; Member Portal</td><td>Because every driver is also a cooperative member, drivers see all Member pages (account, loans, savings, transactions, statements) <b>plus</b> a dedicated <b>Driver</b> menu for their current trip, printable Trip QR, trip history, and assigned vehicle details.</td></tr>
+  <tr><td><b>Member</b></td><td>Member Portal</td><td>Views their own membership details, officer positions, savings and share capital balances, loan applications, active loans, transaction history, and downloadable statements. Members only see their own records.</td></tr>
 </table>
 
-<h2 class="pb">3. First-time setup checklist</h2>
-<p>You have already run the database scripts (028 and 029&ndash;032). The encoder role, officers and driver QR printing need <b>033</b> (run alone) and then <b>034</b> (run as a separate query). Do the following once, in this order.</p>
+<h2 class="pb">3. First-Time Setup Checklist</h2>
+<p>Before starting daily operations for a new cooperative year, the Administrator should complete these one-time setup steps in order:</p>
 <ol>
-  <li><b>Sign in as the admin</b> and open <b>Operations &rarr; Operations Inbox</b>. If it says &ldquo;Could not load the inbox&rdquo;, a database script did not run &mdash; see Section 25.</li>
-  <li><b>Settings &rarr; Accounting &amp; Finance Settings</b>: check <b>Surplus Distribution</b> (10 / 5 / 5 / 7 / 3), <b>Loan Service Fee</b>, <b>Payroll Statutory Rates</b> and <b>Loan Provision Rates</b>. The last two default to <b>0</b>; the Inbox warns you until they are set. Rates are the Board&rsquo;s and auditor&rsquo;s call.</li>
-  <li><b>Settings &rarr; Accounting &amp; Finance Settings &rarr; Bank Accounts</b>: confirm the cooperative bank accounts shown.</li>
-  <li><b>Operations &rarr; Opening Balances</b>: enter the December 31 balances from the signed financial statements (Section 17). Do this <b>once</b>.</li>
-  <li><b>Operations &rarr; Fixed Assets</b>: confirm the building entries (Section 16). Add furniture / equipment / vehicles with their cost and accumulated depreciation.</li>
-  <li><b>Operations &rarr; Account Map</b>: look through the mappings and fix anything unusual (Section 20).</li>
-  <li><b>Create accounts</b> for your staff, dispatcher(s) and drivers (Section 4).</li>
-  <li><b>Enter members</b> and their opening share capital / savings per member (Section 5).</li>
-  <li>Open the <b>Financial Condition</b> statement. It must show <b>Assets = Liabilities + Equity</b> with no red warning banner.</li>
+  <li><b>Check the Operations Inbox:</b> Open <b>Operations &rarr; Operations Inbox</b> to see if any settings or mappings need attention.</li>
+  <li><b>Review Financial Settings:</b> Go to <b>Settings &rarr; Accounting &amp; Finance Settings</b> and confirm:
+    <ul>
+      <li><b>Surplus Distribution percentages</b> (default: Reserve 10%, Education &amp; Training 5%, Apex CETF 5%, Optional Fund 7%, Community Development 3%).</li>
+      <li><b>Loan Service Fee</b> and <b>Loan Release Deductions</b> (if the cooperative deducts share capital or savings upon loan release).</li>
+      <li><b>Loan Provision Rates</b> and <b>Payroll Statutory Rates</b> (approved by the Board of Directors and auditor).</li>
+      <li><b>Bank Accounts</b> used by the cooperative.</li>
+    </ul>
+  </li>
+  <li><b>Enter Opening Balances:</b> Go to <b>Operations &rarr; Opening Balances</b> and enter the starting figures from the cooperative&rsquo;s latest signed year-end financial statements (Section 17).</li>
+  <li><b>Check Fixed Assets:</b> Open <b>Operations &rarr; Fixed Assets</b> to verify buildings, vehicles, and equipment already owned by the cooperative (Section 17).</li>
+  <li><b>Verify Account Map:</b> Open <b>Operations &rarr; Account Map</b> and confirm any items marked <i>To confirm</i> (Section 19).</li>
+  <li><b>Set Up Staff &amp; Member Accounts:</b> Create or activate accounts for staff, encoder, dispatchers, drivers, and members (Section 4).</li>
+  <li><b>Confirm the Financial Condition Statement:</b> Open <b>Operations &rarr; Financial Statements &rarr; Financial Condition</b> and check that Assets equal Liabilities plus Equity with no warning banner.</li>
 </ol>
 
-<h2>4. Creating and linking accounts</h2>
-<h3>Staff and members</h3>
-<ol>
-  <li>The person registers at <span class="path">/register</span> (or you create the user in the Supabase Authentication dashboard).</li>
-  <li>New users wait on the &ldquo;pending approval&rdquo; screen until staff approve them (members: <b>Membership &rarr; Membership Applications</b>).</li>
-  <li>Set the account type in <b>Settings &rarr; Users &amp; Access &rarr; User Management</b> (staff, driver, dispatcher, encoder, member) and make sure the login is <b>active</b>.</li>
-</ol>
-<h3>Encoder</h3>
-<ol>
-  <li>Create the login, then in User Management set the account type to <b>encoder</b> and activate it.</li>
-  <li>She signs in and lands on the Encoder desk (Section 27). No other setup is needed.</li>
-</ol>
-<h3>Dispatcher</h3>
-<ol>
-  <li>Create the login, then in User Management set the account type to <b>dispatcher</b> and activate it.</li>
-  <li>The dispatcher signs in and lands on the scanner page automatically.</li>
-</ol>
-<h3>Driver</h3>
-<ol>
-  <li>Create the login and set the account type to <b>driver</b> (activate it).</li>
-  <li>Go to <b>Transport &amp; Fleet &rarr; Drivers &rarr; Add driver</b>: enter full name, license number, contact, and choose the login under <b>Link login</b>. (You can also change the link later from the drivers list.)</li>
-  <li>The driver signs in and sees the boarding QR as soon as a dispatch is assigned.</li>
-</ol>
-<div class="box">If a driver sees <b>&ldquo;Your driver profile is not set up yet&rdquo;</b>, no driver record exists for that login. Open <b>Fleet &rarr; Drivers</b>: a yellow box lists logins set to Driver without a profile; press <b>Create driver profile</b> (needs migration 035). Or link the login to an existing driver in the list. A driver who is also a member keeps their member link, so loans and savings show in the same login.</div>
+<h2>4. Managing User Accounts &amp; Logins</h2>
+<p><span class="who">Admin</span> Menu: <b>User &amp; Access Management</b> (or <b>Settings &rarr; Users &amp; Access</b>)</p>
+<p>Use this screen to control who can sign in and which workspace they see.</p>
 
-<h2 class="pb">5. Membership and contributions</h2>
-<p><span class="who">Staff</span> Menu: <b>Membership</b></p>
+<h3>Approving new registrations</h3>
+<ol>
+  <li>A new person signs up using the <b>Register for membership</b> link on the login page.</li>
+  <li>Until approved, they see a &ldquo;Pending Approval&rdquo; message when they sign in.</li>
+  <li>For new members, approve their application under <b>Membership &rarr; Membership Applications</b>. This automatically creates their member record and activates their Member Portal.</li>
+  <li>For staff, encoders, dispatchers, or drivers, open <b>User &amp; Access Management</b>, select their account type, and make sure their account is set to <b>Active</b>.</li>
+</ol>
+
+<h3>Linking a Driver&rsquo;s login</h3>
+<ol>
+  <li>Set the person&rsquo;s account type to <b>Driver</b> and make sure the account is <b>Active</b>.</li>
+  <li>Open <b>Transport &amp; Fleet &rarr; Drivers</b>.</li>
+  <li>If a driver login does not have a driver profile yet, a yellow notice appears at the top of the page. Simply click <b>Create driver profile</b> next to their name.</li>
+  <li>Alternatively, click <b>Add driver</b> (or use the <b>Link account</b> dropdown next to an existing driver) to connect their login.</li>
+</ol>
+<div class="box"><b>Drivers who are also members:</b> Linking a member&rsquo;s login as a Driver keeps their membership connected, so their loans, savings, and statements remain available inside the same account.</div>
+
+<h2 class="pb">5. Membership, Contributions &amp; Officers</h2>
+<p><span class="who">Admin</span> Menu: <b>Membership</b></p>
 <table>
-  <tr><th style="width:26%">Screen</th><th>What it does / how to use it</th></tr>
-  <tr><td><b>Members</b></td><td>Directory of members with code, status and contact. Open a member to see details.</td></tr>
-  <tr><td><b>Membership Applications</b></td><td>New applicants from the registration form. Review, then approve or reject. Approval creates the member record and links the login.</td></tr>
-  <tr><td><b>Membership Status</b></td><td>Change a member&rsquo;s status (e.g. active, inactive). Only <b>active</b> members can apply for loans.</td></tr>
-  <tr><td><b>Contributions</b></td><td>Record a payment from a member (see below).</td></tr>
+  <tr><th style="width:26%">Screen</th><th>Purpose &amp; How to Use It</th></tr>
+  <tr><td><b>Members</b></td><td>Complete list of cooperative members with their Member ID, status, and contact details. Click a member to view their profile.</td></tr>
+  <tr><td><b>Membership Applications</b></td><td>Review people who applied to join. Click <b>Approve</b> to create their official member record, or <b>Reject</b> with a reason.</td></tr>
+  <tr><td><b>Membership Status</b></td><td>Update a member&rsquo;s status (such as Active or Inactive). Only <b>Active</b> members can apply for loans or hold officer positions.</td></tr>
+  <tr><td><b>Contributions</b></td><td>Record payments received from members (Share Capital, Subscription Deposit, Savings Deposit, Butaw / Dues, or Membership Fee).</td></tr>
+  <tr><td><b>Officers &amp; Positions</b></td><td>Assign active members to cooperative leadership and committee roles, keeping a permanent history of terms served.</td></tr>
 </table>
-<h3>Recording a contribution</h3>
+
+<h3>How to record a member contribution</h3>
 <ol>
-  <li><b>Membership &rarr; Contributions &rarr; Record Contribution</b>.</li>
-  <li>Select the <b>member</b>.</li>
-  <li>Select the <b>Contribution type</b>. Leave it on <i>Share capital</i> for ordinary capital payments. Other types (for example subscription deposit, savings, butaw / membership fee) post to a different account automatically.</li>
-  <li>Select <b>Received by</b>: Cash, Bank transfer, GCash or Maya. Cash goes to Cash on Hand; the others go to the cooperative bank account that matches the purpose.</li>
-  <li>Enter the amount, the OR / receipt reference, and optional notes. Click <b>Save contribution</b>.</li>
+  <li>Open <b>Membership &rarr; Contributions</b> and click <b>Record Contribution</b>.</li>
+  <li>Choose the <b>Member</b> and the <b>Contribution Type</b> (for example, <i>Share Capital</i> or <i>Savings</i>).</li>
+  <li>Select how the money was received: <b>Cash</b>, <b>Bank transfer</b>, <b>GCash</b>, or <b>Maya</b>.</li>
+  <li>Enter the <b>Amount</b>, the official receipt (OR) number, and any notes, then click <b>Save contribution</b>.</li>
 </ol>
-<div class="box ok"><b>What happens automatically:</b> a balanced entry is posted (Debit cash or bank; Credit the account for that contribution type), tagged with the member. The member sees it in their portal, and the statements and notes update immediately.</div>
-<div class="box warn"><b>Opening balances of members.</b> When you enter opening share capital or savings (Section 17), enter <b>one line per member</b> so each member&rsquo;s balance starts correctly and agrees with the control account.</div>
+<div class="box ok"><b>Result:</b> The payment is added to the member&rsquo;s personal record immediately and reflected in the cooperative&rsquo;s financial statements.</div>
+
+<h3>Assigning Cooperative Officers &amp; Positions</h3>
+<p>Open <b>Membership &rarr; Officers &amp; Positions</b> to record who serves on the Board of Directors (Chairperson, Vice-Chairperson, Secretary, Treasurer, Directors), committees (Audit, Election, Ethics, Mediation, Credit, Education &amp; Training, Gender &amp; Development), and Management (General Manager, Bookkeeper, Cashier, Loan Officer, Encoder, Dispatcher).</p>
+<ol>
+  <li>Search for the active member, select the <b>Position</b>, enter the <b>Term Start</b> date (and optional planned end date), and click <b>Assign</b>.</li>
+  <li>For single-seat roles like Chairperson or Treasurer, click <b>End term</b> on the outgoing officer before assigning the new one.</li>
+  <li>Members can see their current cooperative positions inside <b>My Account</b> on the Member Portal.</li>
+</ol>
+<div class="box"><b>Note:</b> Assigning a position is for official cooperative records. System login permissions are controlled separately under <b>User &amp; Access Management</b>.</div>
 
 <h2>6. Daily Collections (POS)</h2>
-<p><span class="who">Staff</span> Menu: <b>Daily Collections</b></p>
-<h3>Making a sale / collecting fares</h3>
+<p><span class="who">Admin / Cashier</span> Menu: <b>Daily Collections</b></p>
+<p>Use this screen to record over-the-counter fare collections and cooperative sales.</p>
 <ol>
-  <li>Optionally pick the <b>dispatch</b> (links the collection to the vehicle and driver).</li>
-  <li>Tap products or fare items to add them to the cart. Use +/&minus; to change quantities.</li>
-  <li>Choose the <b>payment method</b>: cash, GCash, Maya, QR Ph or bank transfer. For cash, enter the amount tendered to see the change.</li>
-  <li>For digital payments, enter the payment reference.</li>
-  <li>Click confirm. A receipt number is shown.</li>
+  <li>Optionally select the <b>Dispatch</b> so the collection is linked to a specific trip and driver.</li>
+  <li>Click fare items or products to add them to the cart, and adjust quantities with <b>+</b> or <b>&minus;</b>.</li>
+  <li>Choose the <b>Payment Method</b> (Cash, GCash, Maya, QR Ph, or Bank Transfer). For cash, enter the amount given by the customer to calculate change.</li>
+  <li>For digital payments, enter the reference number from the payment confirmation.</li>
+  <li>Click <b>Confirm</b> to generate a receipt number.</li>
 </ol>
-<h3>Cash vs digital payments</h3>
 <ul>
-  <li><b>Cash:</b> confirmed immediately and posted to the books right away.</li>
-  <li><b>GCash / Maya / QR Ph / bank transfer:</b> saved as <b>pending</b>. <u>Nothing is posted</u> until you verify. Check the money actually arrived, then in <b>Recent collections</b> click <b>Verify</b> (or <b>Reject</b> if it did not). You can also do this from the Operations Inbox.</li>
+  <li><b>Cash payments</b> are confirmed and recorded in the books immediately.</li>
+  <li><b>Digital payments</b> are saved as <i>Pending</i> until staff check the bank or e-wallet and click <b>Verify</b> in Recent Collections (or in the Operations Inbox). If the payment never arrived, click <b>Reject</b>.</li>
 </ul>
-<div class="box ok"><b>Posting:</b> fare items post to <i>Service Income</i>; product items post to <i>Gross Sales</i>. Cash goes to Cash on Hand; digital goes to the sales bank account.</div>
-<p><b>Adding a POS product:</b> use the new product fields on the POS page (name and price). Products are listed for quick selection.</p>
 
-<h2 class="pb">7. Transport &amp; Fleet, Dispatch, Driver QR</h2>
-<p><span class="who">Staff</span> Menu: <b>Transport &amp; Fleet</b></p>
+<h2 class="pb">7. Transport, Fleet &amp; Dispatch Locations</h2>
+<p><span class="who">Admin / Fleet Staff</span> Menu: <b>Transport &amp; Fleet</b></p>
 <table>
-  <tr><th style="width:26%">Screen</th><th>What it does</th></tr>
-  <tr><td><b>Fleet Management</b></td><td>Register vehicles (plate number, model, status).</td></tr>
-  <tr><td><b>Drivers</b></td><td>Register drivers and link their login (Section 4).</td></tr>
-  <tr><td><b>Dispatch &amp; Trips</b></td><td>Schedule dispatches, start and complete trips, and review completed trip records.</td></tr>
-  <tr><td><b>Maintenance</b></td><td>Vehicle repair and maintenance records (Section 8).</td></tr>
-  <tr><td><b>Fuel &amp; Expense</b></td><td>Fuel purchases and operating expenses (Section 8).</td></tr>
+  <tr><th style="width:26%">Screen</th><th>Purpose</th></tr>
+  <tr><td><b>Fleet Management</b></td><td>Register cooperative vehicles (plate number, unit number, model, seating capacity, assigned driver, and status).</td></tr>
+  <tr><td><b>Drivers</b></td><td>Register drivers, link their login accounts, and create driver profiles for pending driver logins.</td></tr>
+  <tr><td><b>Driver QR Codes</b></td><td>Print each driver&rsquo;s permanent A4 QR sheet or issue a replacement code if a sheet is lost.</td></tr>
+  <tr><td><b>Dispatch &amp; Trips</b></td><td>Schedule trips, set where each dispatch will work, track active trips, and view completed trip records.</td></tr>
+  <tr><td><b>Maintenance</b></td><td>Log vehicle repairs and scheduled servicing costs.</td></tr>
+  <tr><td><b>Fuel &amp; Expense</b></td><td>Record fuel purchases and transport operating expenses.</td></tr>
 </table>
-<h3>Running a trip with the QR system</h3>
-<ol>
-  <li><b>Staff:</b> <b>Dispatch &amp; Trips &rarr; New dispatch</b>. Choose vehicle and driver, then <b>where the dispatch will work</b>: type in <b>From</b> and <b>To</b> and pick any of the 23 Cavite cities and municipalities from the suggestions, or type any other place (barangay, terminal, landmark). A saved route is optional and fills the places in. Places you type are remembered. Then set the scheduled departure and Save (needs migration 035). The dispatch is now <i>scheduled</i>.</li>
-  <li><b>Driver:</b> carries the <b>permanent printed QR</b> that the encoder printed for them (Section 28), or opens it at <span class="path">/driver</span> under <b>My trip QR</b>. The same page also shows the dispatch number, vehicle, route and departure time, and an optional rotating passenger boarding QR.</li>
-  <li><b>Dispatcher:</b> signs in at <span class="path">/dispatcher</span> and taps <b>Start camera</b>. Scan the driver&rsquo;s printed QR: the screen shows the driver, the vehicle plate, the trip number and which trip of the day it is. <b>Each successful scan adds 1 to that dispatch&rsquo;s count</b> and starts the trip if it was still scheduled. If the camera cannot be used, paste the code printed under the QR into <b>Manual code (fallback)</b>.</li>
-  <li>The dispatcher page shows <b>Scans today</b>, <b>Passengers counted</b>, <b>Active dispatches</b> and the list of <b>Recent scans</b>.</li>
-  <li><b>Staff:</b> when the trip ends, click <b>Complete</b> on the dispatch row. The passenger count is kept in the trip record.</li>
-</ol>
-<div class="box">The passenger count is an operational count only. Money is collected and posted through <b>Daily Collections</b>; you can compare the two to spot under-collection.</div>
 
-<h2>8. Fuel, expenses and maintenance</h2>
-<p><span class="who">Staff</span> Menu: <b>Transport &amp; Fleet &rarr; Fuel &amp; Expense</b> and <b>Maintenance</b></p>
-<h3>Fuel purchase</h3>
+<h3>Creating a Dispatch &amp; Choosing the Location</h3>
 <ol>
-  <li><b>Fuel &amp; Expense</b>, fuel form: reference number, vehicle, fuel type, liters, unit price, station, date, odometer.</li>
-  <li>Choose <b>Payment</b>: <i>Cash</i> (paid now) or <i>On credit</i> (creates a payable to pay later).</li>
-  <li>Save. Fuel posts to <b>Cost of Service &ndash; Fuel and Lubricants</b>.</li>
-</ol>
-<h3>Other operating expense</h3>
-<ol>
-  <li>Expense form: reference, vehicle (optional), <b>category</b>, description, amount, date, payment (cash / on credit), and payment method.</li>
-  <li>The <b>category</b> decides the ledger account (e.g. Office supplies, Communication, Power/Light/Water). The list comes from the Account Map.</li>
-  <li>Save. If a category has no account mapped, it posts to Miscellaneous and <b>appears in the Operations Inbox</b> for you to fix.</li>
-</ol>
-<h3>Maintenance</h3>
-<ol>
-  <li><b>Maintenance</b>: record a job for a vehicle with a description and choose <b>Paid by</b> (cash / on credit).</li>
-  <li>When the work is done click <b>Mark completed</b> and enter the labor and parts cost. The cost posts to <b>Cost of Service &ndash; Vehicle Repair and Maintenance</b>.</li>
-</ol>
-<div class="box ok">Fuel and vehicle maintenance are treated as <b>cost of service</b> (directly caused by running the transport service), so the transport segment&rsquo;s result is net of them on the Statement of Operations.</div>
-
-<h2 class="pb">9. Loans &amp; Financing</h2>
-<p><span class="who">Staff</span> Menu: <b>Loans &amp; Financing</b></p>
-<table>
-  <tr><th style="width:26%">Screen</th><th>What it does</th></tr>
-  <tr><td><b>Loan Dashboard</b></td><td>Overview of portfolio, active loans and pending applications.</td></tr>
-  <tr><td><b>Loan Applications</b></td><td>Applications submitted by members. <b>Approve</b> or <b>Reject</b> (give a reason).</td></tr>
-  <tr><td><b>Active Loans</b></td><td>Disbursed loans with principal, outstanding balance and status. Open a loan for details.</td></tr>
-  <tr><td><b>Repayments</b></td><td>Record a payment and view payment history.</td></tr>
-  <tr><td><b>Loan Types &amp; Terms</b></td><td>Create and edit loan types (name, interest rate, default term). Members cannot change the rate when applying.</td></tr>
-  <tr><td><b>Reports</b></td><td>Loan reports.</td></tr>
-</table>
-<h3>Approving and disbursing</h3>
-<ol>
-  <li><b>Loan Applications</b>: review the member, amount, term and purpose.</li>
-  <li>Click <b>Approve</b>. This is the human control for loans.</li>
-  <li>The system creates the loan, posts the disbursement, and <b>deducts the service fee</b> (the percent in Settings &rarr; Loan Service Fee) from the proceeds. Loan principal is recorded as <i>Loans Receivable &ndash; Current</i>, tagged to the member and loan.</li>
-</ol>
-<h3>Recording a repayment</h3>
-<ol>
-  <li><b>Repayments</b> &rarr; <b>Record payment</b>: choose the loan (active <u>and past-due</u> loans appear), enter the amount, choose <b>Received by</b> (cash, bank transfer, GCash, Maya).</li>
-  <li>Click <b>Record repayment</b>. Double-clicking cannot post it twice.</li>
-  <li>The payment is split automatically: interest to <i>Interest Income on Loans</i>, principal reduces the loan (and the past-due bucket first if the loan is past due).</li>
-</ol>
-<h3>Past-due loans and provisions</h3>
-<p>At month-end (Section 18) the system moves overdue loans to <i>Past Due</i> and calculates the <b>allowance for probable losses</b> using the rates in <b>Settings &rarr; Loan Provision Rates</b>. If those rates are still 0, the Inbox reminds you.</p>
-
-<h2>10. Inventory</h2>
-<p><span class="who">Staff</span> Menu: <b>Inventory Management</b></p>
-<ol>
-  <li><b>Add item</b>: SKU, name, unit cost, reorder level.</li>
-  <li><b>Stock movement</b> &mdash; choose the item and type:
+  <li>Open <b>Transport &amp; Fleet &rarr; Dispatch &amp; Trips</b> and click <b>New dispatch</b>.</li>
+  <li>Select the <b>Vehicle</b> and the <b>Driver</b>.</li>
+  <li>Set <b>Where this dispatch will work</b> using the <b>From (origin)</b> and <b>To (destination)</b> boxes:
     <ul>
-      <li><b>Receive</b>: enter quantity and (optionally) the new unit cost; choose <i>Paid in cash</i> or <i>On credit</i> (creates a payable). Average cost is recalculated.</li>
-      <li><b>Issue</b>: enter quantity and choose where the cost goes: <i>Issued for sale</i> (cost of sales), <i>Used for vehicle maintenance</i> or <i>Office / other supplies</i>.</li>
-    </ul></li>
-  <li>The page warns when items fall to or below the reorder level.</li>
+      <li>Click inside either box to pick from all <b>23 cities and municipalities of Cavite</b> (such as Imus, Bacoor, Dasmari&ntilde;as, General Trias, Tanza, Trece Martires, Tagaytay, Silang, Naic, and more).</li>
+      <li>Or simply <b>type any custom location</b> &mdash; such as a specific barangay, terminal, or landmark. Any new place you type is automatically remembered for future dispatches.</li>
+      <li>Optionally, pick a <b>Saved route</b> to fill in the origin and destination automatically.</li>
+    </ul>
+  </li>
+  <li>Set the <b>Scheduled departure</b> date and time, then click <b>Save dispatch</b>.</li>
+  <li>When the trip finishes, click <b>Complete</b> on the dispatch row to save it into Completed Trip Records.</li>
 </ol>
-<div class="box ok">Receiving increases <i>Inventories</i>; issuing moves the cost out to the right expense. The Inventories note and the statements update immediately.</div>
 
-<h2 class="pb">11. Payroll &amp; Benefits</h2>
-<p><span class="who">Staff</span> Menu: <b>Payroll &amp; Benefits</b></p>
+<h2>8. Driver QR Codes &amp; Dispatcher Scanning</h2>
+<p><span class="who">Encoder / Admin / Dispatcher</span></p>
+<p>Every driver has <b>one permanent, unique QR code</b> used to log their trips and count passengers accurately.</p>
+
+<h3>Printing Driver QR Sheets</h3>
 <ol>
-  <li><b>Add employee</b>: name, position, department, monthly salary, benefits, hire date, contact.</li>
-  <li><b>Create payroll run</b>: enter the period start and end, click <b>Generate draft</b>. The employee deduction (SSS / PhilHealth / Pag-IBIG combined) is computed from <b>Settings &rarr; Payroll Statutory Rates</b>.</li>
-  <li>Review the draft in <b>Payroll history</b>. Choose the <b>pay method</b> and click <b>Approve</b>.</li>
-  <li>On approval the system posts: salaries and wages (gross), the employer&rsquo;s statutory share, net pay out of cash/bank, and the statutory deductions and employer share to <i>SSS/ECC/PhilHealth/Pag-IBIG Contributions Payable</i>.</li>
-  <li>When you remit the contributions, record it on the <b>Accrued expenses</b> note (<i>Remit / settle accrued expense</i>, Section 15).</li>
+  <li>Open <b>Driver QR</b> (Encoder Desk) or <b>Transport &amp; Fleet &rarr; Driver QR Codes</b> (Admin Portal).</li>
+  <li>Select one driver or check multiple drivers (or click <b>Select all</b>), then click <b>Print</b>.</li>
+  <li>Each driver prints on its own <b>A4 sheet</b> with the cooperative logo, driver name, license number, and a large half-page QR code that is easy to scan even from a short distance.</li>
+  <li>In the print window, choose <b>A4</b> paper, <b>100% scale</b>, and turn off browser headers/footers.</li>
+  <li>Drivers can also view or print their own QR anytime from <b>Driver &rarr; My Trip QR</b> in their portal.</li>
 </ol>
 
-<h2>12. Accounts Payable and Budget</h2>
-<p><span class="who">Staff</span> Menu: <b>Accounting &amp; Finance</b></p>
+<h3>Scanning at the Terminal (Dispatcher)</h3>
+<ol>
+  <li>The dispatcher signs in to the <b>Dispatcher Scanner</b> on a phone or tablet and taps <b>Start camera</b>.</li>
+  <li>Point the camera at the driver&rsquo;s printed QR sheet (or phone screen).</li>
+  <li>The screen confirms the driver&rsquo;s name, vehicle plate, dispatch number, location, and how many trips the driver has made today. <b>Each scan adds 1 passenger</b> and automatically starts the trip if it was still scheduled.</li>
+  <li>If the camera is unavailable, type or paste the code printed below the QR into the <b>Manual code</b> box.</li>
+</ol>
+<div class="box warn"><b>Lost or damaged QR sheet?</b> An Administrator can click <b>Issue new code</b> on the Driver QR Codes page. The old printout immediately stops working, and a fresh code is generated to print.</div>
+
+<h2 class="pb">9. Fuel, Expenses &amp; Vehicle Maintenance</h2>
+<p><span class="who">Admin / Fleet Staff</span> Menu: <b>Transport &amp; Fleet &rarr; Fuel &amp; Expense</b> and <b>Maintenance</b></p>
+<ul>
+  <li><b>Fuel purchases:</b> Enter the reference number, vehicle, fuel type, liters, unit price, fuel station, date, and odometer reading. Choose <b>Cash</b> (paid now) or <b>On credit</b> (recorded as a bill to pay later).</li>
+  <li><b>Operating expenses:</b> Enter the reference, optional vehicle, expense category (such as Office Supplies, Utilities, or Communication), description, amount, date, and payment method. The category ensures the expense lands in the right line of the financial statements.</li>
+  <li><b>Vehicle maintenance:</b> Create a maintenance record for a vehicle, choose Cash or On credit, and when the repair is finished click <b>Mark completed</b> and enter the labor and parts cost.</li>
+</ul>
+<div class="box ok">Fuel and vehicle repair costs are automatically grouped under <b>Cost of Service</b> so management can see the true net result of transport operations.</div>
+
+<h2>10. Loans &amp; Financing</h2>
+<p><span class="who">Admin / Loan Officer</span> Menu: <b>Loans &amp; Financing</b></p>
 <table>
-  <tr><th style="width:26%">Screen</th><th>What it does</th></tr>
-  <tr><td><b>Finance Dashboard</b></td><td>Summary cards.</td></tr>
-  <tr><td><b>General Ledger</b></td><td>All posted journal entries with debit and credit totals. Search and filter. Use this to see exactly what any action posted.</td></tr>
-  <tr><td><b>Accounts Payable</b></td><td>Record a supplier invoice and pay it (below).</td></tr>
-  <tr><td><b>Accounts Receivable</b></td><td>Receivables view.</td></tr>
-  <tr><td><b>Cash &amp; Bank</b></td><td>Cash and bank balances.</td></tr>
-  <tr><td><b>Financial Reports</b></td><td>Summary built from the statements, with a link to the full Operations statements.</td></tr>
-  <tr><td><b>Budget &amp; Expenses</b></td><td>Budget lines and expenses (below).</td></tr>
-</table>
-<h3>Accounts Payable</h3>
-<ol>
-  <li><b>Record invoice</b>: supplier name, reference, description, amount, due date, expense category (or &ldquo;inventory&rdquo;). It increases <i>Accounts Payable &ndash; Trade</i>.</li>
-  <li><b>Pay</b>: choose the invoice, enter the amount (full or partial) and payment method. It reduces Accounts Payable and cash. Retrying cannot post twice.</li>
-</ol>
-<h3>Budget &amp; Expenses</h3>
-<ol>
-  <li>Create budget lines per category.</li>
-  <li>Record expenses with the category and payment type. The expense goes through the same posting as Fuel &amp; Expense.</li>
-  <li><b>Actual spend is not typed in.</b> It is read from the ledger for the accounts of that category, so budget vs. actual is always true. Fuel and Maintenance categories also include the fleet cost accounts.</li>
-</ol>
-
-<h2 class="pb">13. Operations: Inbox</h2>
-<p><span class="who">Staff</span> Menu: <b>Operations &rarr; Operations Inbox</b>. <b>Check this every day.</b></p>
-<p>The Inbox lists everything that needs a person. When nothing is wrong it shows a green <b>&ldquo;All clear&rdquo;</b>. It refreshes every minute and has a Refresh button. Items are sorted by severity (error, warning, info).</p>
-<table>
-  <tr><th style="width:30%">Item you may see</th><th>Meaning</th><th>What to do</th></tr>
-  <tr><td>Digital payment pending verification</td><td>A GCash / Maya / QR Ph / bank collection is waiting.</td><td>Check the money arrived, then <b>Confirm</b> (posts it) or <b>Reject</b>.</td></tr>
-  <tr><td>Entry needs review</td><td>An automatic posting used a fallback (for example an expense category with no mapped account).</td><td>Open the ledger, check it, fix the mapping in Account Map, then <b>Mark reviewed</b>.</td></tr>
-  <tr><td>Unmapped account / category</td><td>A business event or expense category has no ledger account.</td><td><b>Open account map</b> and choose the account.</td></tr>
-  <tr><td>Period close due</td><td>A past month is still open.</td><td><b>Go to period close</b> (Section 18).</td></tr>
-  <tr><td>Depreciation due</td><td>Monthly depreciation has not been run.</td><td>Run month-end or Run depreciation.</td></tr>
-  <tr><td>Provision rates not set</td><td>Loan Provision Rates are all 0.</td><td><b>Open settings</b> and enter the Board-approved rates.</td></tr>
-  <tr><td>Unbalanced entry / books do not balance</td><td>A technical integrity problem.</td><td><b>Open statement</b>; report to the system administrator. This should not normally happen.</td></tr>
-  <tr><td>Loan or member subledger mismatch</td><td>Control account differs from the sum of loans or member balances.</td><td>Usually caused by opening balances entered without member tags (Section 17). Review and correct.</td></tr>
+  <tr><th style="width:26%">Screen</th><th>Purpose</th></tr>
+  <tr><td><b>Loan Dashboard</b></td><td>Overview of total loan portfolio, active loans, and applications waiting for review.</td></tr>
+  <tr><td><b>Loan Applications</b></td><td>Review applications submitted by members through the Member Portal, then <b>Approve</b> or <b>Reject</b> (with a reason).</td></tr>
+  <tr><td><b>Active Loans</b></td><td>List of released loans with principal, remaining balance, and status (current or past due).</td></tr>
+  <tr><td><b>Repayments</b></td><td>Record member loan payments and view repayment history.</td></tr>
+  <tr><td><b>Loan Types &amp; Terms</b></td><td>Manage loan products, interest rates, and standard payment terms. Members cannot alter the interest rate when applying.</td></tr>
+  <tr><td><b>Reports</b></td><td>Summary reports of loan activity.</td></tr>
 </table>
 
-<h2>14. Operations: the four financial statements</h2>
-<p><span class="who">Staff</span> Menu: <b>Operations &rarr; Financial Statements</b></p>
-<p>Each statement has a <b>year selector</b> (top right), a <b>prior-year column</b>, and an export bar: <b>Print / Save as PDF</b>, <b>CSV</b> and <b>Excel</b>. A banner at the top shows red if a cross-check fails (books out of balance, cash does not reconcile, surplus differs between statements, or an account with a balance has no statement line).</p>
-<h3>Statement of Financial Condition</h3>
-<p>Assets, liabilities and members&rsquo; equity as of December 31 of the selected year.</p>
-<ul>
-  <li><b>Assets:</b> current (cash, loans and receivables, inventories, other current assets) and non-current (other financial assets, property plant and equipment, intangibles, other non-current assets).</li>
-  <li><b>Liabilities:</b> current (deposit liabilities, trade and other payables, accrued expenses, other current liabilities) and non-current (loans payable, retirement payable, other non-current liabilities).</li>
-  <li><b>Equity:</b> paid-up share capital, deposit for share capital subscription, statutory funds, plus <b>undistributed net surplus</b> (this year&rsquo;s result until the year is closed and distributed).</li>
-  <li>Click a line to open its note.</li>
-</ul>
-<h3>Statement of Operations</h3>
-<p>Revenue, expenses and net surplus for the year.</p>
-<ul>
-  <li><b>Revenue from business operations:</b> credit operations, service operations, consumer operations and other income.</li>
-  <li><b>Expenses:</b> financing cost and administrative cost.</li>
-  <li><b>Net surplus before other items</b>, other items (gain/loss), and <b>net surplus</b>.</li>
-  <li><b>Distribution of net surplus:</b> Reserve Fund 10%, Education &amp; Training Fund 5%, Due to CETF (Apex) 5%, Optional Fund 7%, Community Development Fund 3%, and the remainder to interest on share capital and patronage refund. Before the year is closed this is a preview; after closing, the posted amounts are shown.</li>
-</ul>
-<h3>Statement of Cash Flows</h3>
-<p>Indirect method, built from the ledger. It starts with net surplus, adds back depreciation, amortization and the loan loss provision, then shows changes in loans, inventories, payables and so on (operating), property and investments (investing), and deposits, share capital and borrowings (financing). The result must equal the change in the cash accounts &mdash; the page checks this for you.</p>
-<h3>Statement of Changes in Equity</h3>
-<p>For each equity account: beginning balance, provisions and net surplus, other changes (including utilization of funds), and ending balance.</p>
-<div class="box">All four statements read the same ledger, so they always agree. If you see a red banner, do not publish; open the Operations Inbox first.</div>
+<h3>Approving a Loan</h3>
+<ol>
+  <li>Open <b>Loans &amp; Financing &rarr; Loan Applications</b> and review the member, requested amount, term, and purpose.</li>
+  <li>Click <b>Approve</b>. The system creates the active loan, releases the funds from the C-Share fund, and automatically applies the <b>Loan Service Fee</b> (and any share capital or savings retention set in Settings).</li>
+</ol>
 
-<h2 class="pb">15. Operations: Notes to Statements</h2>
-<p><span class="who">Staff</span> Menu: <b>Operations &rarr; Notes to Statements</b> (All notes, then one page per account group)</p>
-<p>Each note lists the accounts that make up a statement line, with <b>current and prior year</b> amounts. Click an account to see the <b>journal lines</b> behind it (date, reference, description, debit, credit). Each note page has a short explanation and either a link to the module that posts it, or a <b>Record entry</b> form for items that have no other screen.</p>
+<h3>Recording a Loan Repayment</h3>
+<ol>
+  <li>Open <b>Loans &amp; Financing &rarr; Repayments</b> and click <b>Record payment</b>.</li>
+  <li>Select the loan (both current and past-due loans are listed), enter the amount paid, choose the payment method, and click <b>Record repayment</b>.</li>
+  <li>The system automatically splits the payment between interest and principal and updates the member&rsquo;s balance.</li>
+</ol>
+
+<h2 class="pb">11. Encoder Desk (Daily Sheets &amp; Reports)</h2>
+<p><span class="who">Encoder</span> Workspace: <b>Encoder Desk</b></p>
+<p>The Encoder Desk is built to match the cooperative&rsquo;s daily collection and cash disbursement workbooks. Entries made here update the cooperative&rsquo;s books directly so administrators never have to re-type them.</p>
+
+<div class="box ok"><b>Simple rule to avoid double entry:</b> Record member savings, share capital, and loan payments <b>per member</b> under <i>Member Transactions</i>. Enter all other daily lump-sum collections and expenses on <i>Daily Collection</i> and <i>Cash Disbursement</i>.</div>
+
 <table>
-  <tr><th style="width:30%">Note</th><th>How it is fed</th></tr>
-  <tr><td>Cash and cash equivalents</td><td>Automatic from collections, contributions, repayments, expenses. See also Cash &amp; Bank.</td></tr>
-  <tr><td>Loans and receivables</td><td>Automatic from loans and repayments; month-end reclassification and allowance.</td></tr>
-  <tr><td>Inventories</td><td>Automatic from Inventory receive / issue.</td></tr>
-  <tr><td>Other current assets</td><td><b>Record entry:</b> pay prepaid / other current asset; collect / refund.</td></tr>
-  <tr><td>Other financial assets</td><td><b>Record entry:</b> place or withdraw a deposit / investment.</td></tr>
-  <tr><td>Property, plant and equipment</td><td>Fixed Assets register; shows a PPE register (cost, accumulated depreciation by class).</td></tr>
-  <tr><td>Intangible assets</td><td><b>Record entry:</b> acquire intangible.</td></tr>
-  <tr><td>Other non-current assets</td><td>Schedule of other funds and deposits (PAMANA, BPI-RB savings). <b>Record entry:</b> deposit into / withdraw from a fund.</td></tr>
-  <tr><td>Deposit liabilities</td><td>Member savings from Contributions (Savings type).</td></tr>
-  <tr><td>Trade and other payables</td><td>Supplier invoices and credit expenses; pay from Accounts Payable.</td></tr>
-  <tr><td>Accrued expenses</td><td>Payroll deductions and accruals. <b>Record entry:</b> remit / settle.</td></tr>
-  <tr><td>Other current liabilities</td><td>Created by the year-end distribution. <b>Record entry:</b> pay out / remit; cash received.</td></tr>
-  <tr><td>Loans payable</td><td><b>Record entry:</b> loan proceeds received; principal repaid.</td></tr>
-  <tr><td>Retirement payable</td><td><b>Record entry:</b> retirement paid out.</td></tr>
-  <tr><td>Other non-current liabilities</td><td><b>Record entry:</b> fund received; fund utilized.</td></tr>
-  <tr><td>Paid-up share capital; Deposit for subscription</td><td>Automatic from Contributions.</td></tr>
-  <tr><td>Statutory funds</td><td>Provisions by year-end distribution. <b>Record entry:</b> utilize fund.</td></tr>
-  <tr><td>Income from credit / service / consumer operations</td><td>Automatic from loans, collections and cost postings.</td></tr>
-  <tr><td>Other income</td><td>Membership fees etc. <b>Record entry:</b> record other income.</td></tr>
-  <tr><td>Other items &ndash; gain (loss)</td><td><b>Record entry:</b> gain or loss.</td></tr>
-  <tr><td>Financing cost</td><td><b>Record entry:</b> pay financing cost (interest and charges).</td></tr>
-  <tr><td>Administrative cost</td><td>Automatic from expenses, payroll and depreciation (by category).</td></tr>
+  <tr><th style="width:26%">Encoder Tab</th><th>Purpose &amp; How to Use It</th></tr>
+  <tr><td><b>Today</b></td><td>Daily summary showing whether today&rsquo;s collection and disbursement sheets have been posted, total amounts, and quick shortcuts.</td></tr>
+  <tr><td><b>Daily Collection</b></td><td>Enter daily receipts grouped by fund/pocket (such as butaw, dispatching, night shift, terminal, rentals, rice, tire, oil, and G-Cash commission). Pick the date, enter amounts, and click <b>Post daily collection</b>. Member savings, share capital, and loan repayment totals appear automatically as read-only summaries.</td></tr>
+  <tr><td><b>Cash Disbursement</b></td><td>Enter daily payouts (salaries, benefits, supplies, utilities, rentals, communication, donations, LTFRB, burial, professional fees, petty cash, rice/tire purchases, etc.). Pick the date, enter amounts, and click <b>Post disbursement</b>.</td></tr>
+  <tr><td><b>Member Transactions</b></td><td>Three tabs: <b>Savings / Capital Share</b> (deposits, subscription, butaw, membership fee), <b>Loan Payment</b> (select the member and loan), and <b>Withdrawal</b> (savings or share capital &mdash; the system prevents withdrawing more than the member&rsquo;s available balance). Always pick the correct fund/pocket.</td></tr>
+  <tr><td><b>Fund Transfer</b></td><td>Move money between cooperative funds or pockets (for example, returning cash to Butaw or depositing cash into the bank).</td></tr>
+  <tr><td><b>Driver QR</b></td><td>Print permanent A4 QR sheets for drivers (Section 8).</td></tr>
+  <tr><td><b>Monthly Report</b></td><td>Full-year table showing every collection and disbursement category by month. Export to <b>Print / PDF</b> (landscape A4) or <b>Excel</b>.</td></tr>
+  <tr><td><b>My Entries</b></td><td>History of everything the encoder posted. If a mistake is spotted before the administrator verifies it, click <b>Void</b> (with a reason) and re-enter it.</td></tr>
+  <tr><td><b>User Guides</b></td><td>View or download this handbook anytime right inside the Encoder Desk.</td></tr>
 </table>
-<h3>Using the Record entry form</h3>
+
+<h3>Recommended daily workflow for the Encoder</h3>
 <ol>
-  <li>Open the note, find <b>Record entry</b>.</li>
-  <li>Select the <b>Entry type</b> (the hint under it explains the effect).</li>
-  <li>Select the <b>Account</b> of that note, the <b>Amount</b>, <b>Cash / bank</b> (cash on hand or the bank account), an optional description, and the date (defaults to today).</li>
-  <li>Click <b>Post entry</b>. Cash moves in or out automatically and the entry is balanced.</li>
+  <li>Throughout the day, record individual member deposits, loan payments, and withdrawals under <b>Member Transactions</b>.</li>
+  <li>At day-end, open <b>Daily Collection</b>, enter the remaining lump-sum receipts, and post. (If the POS already recorded confirmed sales for the day, a reminder is shown so you do not enter them twice.)</li>
+  <li>Open <b>Cash Disbursement</b>, enter all cash paid out for the day, and post.</li>
+  <li>Use <b>Fund Transfer</b> for any cash moved between pockets or deposited to the bank.</li>
 </ol>
 
-<h2>16. Operations: Fixed Assets</h2>
-<p><span class="who">Staff</span> Menu: <b>Operations &rarr; Fixed Assets</b></p>
+<h3>Administrator Review of Encoder Entries</h3>
+<p>Administrators open <b>Operations &rarr; Encoder Entries</b> (or click the reminder in the Operations Inbox) to inspect each posted sheet and click <b>Verify</b> (or <b>Verify all shown</b>). Once verified, only an Administrator can void that entry. Administrators can also view the same monthly summary under <b>Operations &rarr; Collections &amp; Disbursements</b>.</p>
+
+<h2 class="pb">12. Inventory Management</h2>
+<p><span class="who">Admin</span> Menu: <b>Inventory Management</b></p>
+<p>Track cooperative merchandise and supplies (such as rice, tires, oil, or office supplies):</p>
+<ol>
+  <li><b>Add item:</b> Enter the item code (SKU), name, unit cost, and reorder alert level.</li>
+  <li><b>Receive stock:</b> Record incoming deliveries with quantity and unit cost, and choose <i>Paid in cash</i> or <i>On credit</i>. Average unit cost updates automatically.</li>
+  <li><b>Issue stock:</b> Record items taken out of stock and choose their purpose: <i>Issued for sale</i>, <i>Used for vehicle maintenance</i>, or <i>Office / other supplies</i>.</li>
+</ol>
+<p>Items that drop to or below their reorder level are highlighted so you know when to restock.</p>
+
+<h2>13. Payroll &amp; Benefits</h2>
+<p><span class="who">Admin</span> Menu: <b>Payroll &amp; Benefits</b></p>
+<ol>
+  <li><b>Add employees:</b> Enter each employee&rsquo;s name, position, department, monthly salary, benefits, hire date, and contact number.</li>
+  <li><b>Generate payroll draft:</b> Select the payroll start and end dates and click <b>Generate draft</b>. Statutory deductions (SSS, PhilHealth, Pag-IBIG) are calculated automatically from Settings.</li>
+  <li><b>Review &amp; Approve:</b> Check the amounts in Payroll History, choose the payment method, and click <b>Approve</b>. Salaries, net pay, and statutory payables are recorded automatically.</li>
+  <li>When remitting statutory contributions to government agencies, record the payment under <b>Operations &rarr; Notes to Statements &rarr; Accrued expenses</b>.</li>
+</ol>
+
+<h2>14. Accounting, Payables &amp; Budget</h2>
+<p><span class="who">Admin / Finance</span> Menu: <b>Accounting &amp; Finance</b></p>
+<table>
+  <tr><th style="width:26%">Screen</th><th>Purpose</th></tr>
+  <tr><td><b>Finance Dashboard</b></td><td>High-level overview of cooperative finances.</td></tr>
+  <tr><td><b>General Ledger</b></td><td>Complete, searchable log of every posted accounting entry. Helpful whenever you want to verify how a transaction was recorded.</td></tr>
+  <tr><td><b>Accounts Payable</b></td><td>Record unpaid supplier bills (invoices) and record full or partial payments when settled.</td></tr>
+  <tr><td><b>Accounts Receivable</b></td><td>Track amounts owed to the cooperative.</td></tr>
+  <tr><td><b>Cash &amp; Bank</b></td><td>View current cash-on-hand and bank account balances.</td></tr>
+  <tr><td><b>Financial Reports</b></td><td>Quick financial summary with links to the full official Financial Statements.</td></tr>
+  <tr><td><b>Budget &amp; Expenses</b></td><td>Set budget targets by category and compare them against actual spending (calculated automatically from real recorded expenses).</td></tr>
+</table>
+
+<h2 class="pb">15. Operations Inbox (Daily Checklist)</h2>
+<p><span class="who">Admin</span> Menu: <b>Operations &rarr; Operations Inbox</b></p>
+<p>Check the Operations Inbox every day. When everything is in order, it displays a green <b>All clear</b> badge. Otherwise, it lists items that need a person&rsquo;s action:</p>
+<table>
+  <tr><th style="width:30%">Alert</th><th>What It Means</th><th>What To Do</th></tr>
+  <tr><td><b>Digital payment pending verification</b></td><td>A GCash, Maya, QR Ph, or bank collection is waiting for confirmation.</td><td>Verify the money arrived in the bank/e-wallet, then click <b>Confirm</b> (or <b>Reject</b>).</td></tr>
+  <tr><td><b>Encoder entries pending review</b></td><td>New daily sheets were posted by the encoder.</td><td>Open <b>Encoder Entries</b>, check the lines, and click <b>Verify</b>.</td></tr>
+  <tr><td><b>Unmapped category or account</b></td><td>An expense or encoder category needs to be linked to an account.</td><td>Open <b>Account Map</b>, choose the proper account, and save.</td></tr>
+  <tr><td><b>Period close / Depreciation due</b></td><td>A previous month has not been closed yet.</td><td>Open <b>Period Close</b>, run month-end, and close the month.</td></tr>
+  <tr><td><b>Provision rates not set</b></td><td>Loan loss provision rates are still at 0%.</td><td>Open <b>Settings</b> and enter the Board-approved percentages.</td></tr>
+  <tr><td><b>Books or balance warning</b></td><td>A balance needs review (for example, opening balances entered without member names).</td><td>Open the linked statement or entry, review, and correct before publishing reports.</td></tr>
+</table>
+
+<h2>16. Financial Statements &amp; Notes</h2>
+<p><span class="who">Admin / Finance</span> Menu: <b>Operations &rarr; Financial Statements</b> and <b>Notes to Statements</b></p>
+<p>All four official cooperative financial statements are ready anytime. Use the <b>Year</b> selector at the top right to view any year alongside its prior-year comparison, and use the export buttons for <b>Print / Save as PDF</b>, <b>CSV</b>, or <b>Excel</b>.</p>
 <ul>
-  <li>The register lists each asset with cost, accumulated depreciation, useful life and book value.</li>
-  <li>Depreciation is <b>straight-line</b>. From the cooperative&rsquo;s own figures: Building and Improvements 15 years, Building on Leased/Usufruct Land 10 years.</li>
-  <li><b>Run depreciation:</b> choose the month and click it. It is idempotent (running the same month twice posts it once).</li>
+  <li><b>Statement of Financial Condition:</b> Shows everything the cooperative owns (Assets), owes (Liabilities), and holds for members (Members&rsquo; Equity) as of December 31. Click any line to view its supporting note.</li>
+  <li><b>Statement of Operations:</b> Shows revenue from credit, transport service, and consumer operations, minus expenses, down to Net Surplus and the statutory surplus distribution breakdown.</li>
+  <li><b>Statement of Cash Flows:</b> Explains how cash moved across operating, investing, and financing activities, automatically reconciled against cash balances.</li>
+  <li><b>Statement of Changes in Equity:</b> Tracks opening balances, surplus additions, fund utilizations, and ending balances for every equity and statutory fund account.</li>
 </ul>
-<h3>Add asset</h3>
-<ol>
-  <li>Click <b>Add asset</b>. Enter name, <b>class</b> (building, leased-land building, furniture/equipment, transportation), useful life (years), cost, and acquisition date.</li>
-  <li>If the asset is <b>already in the opening balances</b>, tick the box and enter its accumulated depreciation to date. Nothing is posted for the purchase (register only).</li>
-  <li>If it is a <b>new purchase</b>, choose <i>Paid by</i> cash or on credit. The purchase is posted and shows as an investing cash outflow.</li>
-</ol>
+<h3>Notes to Statements</h3>
+<p>Each note lists the exact accounts behind a statement line. Click any account to see its individual transactions. For special items that do not have their own daily screen (such as bank investments, remitting accrued government contributions, utilizing statutory funds, or paying out year-end dividends), use the <b>Record entry</b> box right inside the corresponding note.</p>
 
-<h2 class="pb">17. Operations: Opening Balances</h2>
-<p><span class="who">Staff</span> Menu: <b>Operations &rarr; Opening Balances</b>. <b>Do this once.</b></p>
-<p>The photographed statements were cut off at the right edge, so most balances are not visible. Enter them from the <b>signed December 31 statements</b>.</p>
-<ol>
-  <li>Set <b>As of</b> to the last day of the prior year (December 31, 2025).</li>
-  <li>Optionally click <b>Load PPE figures from the printed note</b> to pre-fill the building cost and accumulated depreciation.</li>
-  <li>Add one line per account: choose the account, enter the balance in its <b>normal sign</b> (assets debit; liabilities and equity credit; accumulated depreciation is a credit balance).</li>
-  <li>For <b>share capital, subscription deposits and savings</b>, add <b>one line per member</b> using the member selector. For control totals without members leave it as &ldquo;No member&rdquo;.</li>
-  <li>Watch the footer: <b>Debits</b>, <b>Credits</b> and a green <b>Balanced</b>. If the difference is small, <b>Balance with undistributed surplus (3900)</b> adds the missing equity amount.</li>
-  <li>Click <b>Post opening balances</b>.</li>
-</ol>
-<div class="box warn"><b>Loans:</b> do not enter member loans as plain opening balances. Enter them through the Loans module so the loan records match the ledger (otherwise the Inbox will report a loan subledger mismatch).</div>
-<div class="box">Made a mistake? The posted entry appears at the top with a <b>Void</b> button. Void it and enter it again (allowed while the period is open).</div>
-
-<h2>18. Operations: Period Close (monthly)</h2>
-<p><span class="who">Staff</span> Menu: <b>Operations &rarr; Period Close</b></p>
-<ol>
-  <li>Choose the <b>Month</b>. The badge shows <b>Open</b> or <b>Closed</b>.</li>
-  <li>Click <b>1. Run month-end</b>. In one go the system: posts monthly depreciation, moves overdue loans to Past Due, and posts the loan loss provision (using your Settings rates). A summary line tells you what was posted. It is safe to run again.</li>
-  <li>Review the <b>Trial balance</b> shown below (total debits must equal total credits).</li>
-  <li>Click <b>2. Close month</b>. The month is locked: no further postings can be dated in it.</li>
-  <li>If a correction is needed, a closed month shows <b>Reopen month</b>. A reason is required and is written to the audit log.</li>
-</ol>
-<p>The <b>Period history</b> table shows each month and its status.</p>
-
-<h2 class="pb">19. Operations: Year-end and Surplus Distribution</h2>
-<p><span class="who">Staff</span> Menu: <b>Operations &rarr; Surplus Distribution</b> &mdash; once a year, after all twelve months are closed.</p>
-<ol>
-  <li>Pick the <b>year</b>. The page shows the <b>Net surplus</b> and the preview of each fund allocation using the percentages in Settings (Reserve 10%, CETF local 5%, CETF Apex 5%, Optional 7%, Community Development 3%).</li>
-  <li>The <b>remainder</b> is shown. Enter the <b>Board decision</b>: the percent of the remainder paid as <b>interest on share capital</b>; the rest is <b>patronage refund</b>. The system will not guess this.</li>
-  <li>Tick the confirmation box and click <b>Close fiscal year</b>.</li>
-  <li>The system posts the closing entry (income and expenses to Net Surplus), then the distribution (to the statutory funds, Due to CETF Apex, Interest on Share Capital Payable and Patronage Refund Payable), and locks all twelve months.</li>
-</ol>
-<div class="box warn"><b>One time only.</b> A year can be closed once. If the surplus is zero or negative nothing is distributed, but the year is still closed. To correct something afterwards, reopen the specific month in Period Close (with a reason).</div>
-<p>Later, when you actually pay interest on share capital or patronage refund, or remit CETF to the Apex, record it on the <b>Other current liabilities</b> note (<i>Pay out / remit</i>).</p>
-
-<h2>20. Operations: Account Map</h2>
-<p><span class="who">Staff</span> Menu: <b>Operations &rarr; Account Map</b></p>
-<p>Shows which ledger account each business event posts to, so a change never needs a developer. Changes apply to <b>new postings only</b>.</p>
+<h2 class="pb">17. Fixed Assets &amp; Opening Balances</h2>
+<h3>Fixed Assets (<span class="who">Admin</span> Operations &rarr; Fixed Assets)</h3>
+<p>Keep a register of cooperative buildings, improvements, vehicles, furniture, and equipment. Each asset tracks its cost, useful life, accumulated depreciation, and current book value.</p>
 <ul>
-  <li><b>Business events:</b> e.g. fuel expense, maintenance expense, accounts payable, depreciation. Pick a different account from the list if needed.</li>
-  <li><b>Expense categories:</b> which expense account each category (office, communication, utilities...) uses. Fix any category the Inbox reports as unmapped.</li>
-  <li><b>Member contribution categories:</b> which account each contribution type credits (share capital, subscription, savings, butaw/membership fee).</li>
+  <li><b>Adding an existing asset:</b> Check the box for assets already included in opening balances and enter accumulated depreciation to date (this updates the register without double-counting the purchase).</li>
+  <li><b>Adding a new purchase:</b> Leave that box unchecked and choose Cash or On credit; the purchase is recorded in the books automatically.</li>
+  <li><b>Monthly depreciation:</b> Calculated automatically during Month-End Close (or by clicking <b>Run depreciation</b> for a selected month).</li>
 </ul>
 
-<h2 class="pb">21. Settings that matter</h2>
-<p><span class="who">Staff</span> Menu: <b>Settings</b>. Every change to the financial settings is recorded in the audit log.</p>
-<table>
-  <tr><th style="width:30%">Setting</th><th>What it controls</th></tr>
-  <tr><td><b>Surplus Distribution</b></td><td>The five percentages applied at year-end (default 10 / 5 / 5 / 7 / 3). The remainder goes to interest on share capital and patronage refund.</td></tr>
-  <tr><td><b>Loan Provision Rates</b></td><td>Allowance for probable losses as a % of outstanding principal by days past due: current, 1&ndash;30, 31&ndash;90, 91&ndash;180, 181&ndash;360, over 360. <b>Default 0 &mdash; the Board and auditor must set these.</b></td></tr>
-  <tr><td><b>Payroll Statutory Rates</b></td><td>Combined SSS / PhilHealth / Pag-IBIG: employee deduction % of gross and employer share % of gross. <b>Default 0.</b></td></tr>
-  <tr><td><b>Loan Service Fee</b></td><td>Fee deducted from loan proceeds at approval, % of principal.</td></tr>
-  <tr><td><b>Loan Release Deductions</b></td><td>Paid-up capital share % and savings % taken from the loan proceeds at approval. They are credited to the member&rsquo;s own capital share and savings (so the money stays theirs). Default 0 for both.</td></tr>
-  <tr><td>Bank Accounts / Chart of Accounts</td><td>View the cooperative&rsquo;s bank accounts and the chart of accounts.</td></tr>
-  <tr><td>User Management</td><td>Set each login&rsquo;s account type (staff, driver, dispatcher, encoder, member) and active status.</td></tr>
-  <tr><td>Activity Logs</td><td>Audit events (approvals, setting changes, reopened periods).</td></tr>
-  <tr><td>Module Settings</td><td>Feature toggles and POS fare configuration.</td></tr>
-  <tr><td>Organization Profile, Fiscal Year &amp; Periods, Reference Numbering, Policies &amp; Terms</td><td>Cooperative identity, calendar, prefixes and texts shown to members.</td></tr>
-</table>
-
-<h2>22. Member portal</h2>
-<p><span class="who">Member</span> Signs in at <span class="path">/member</span>. Members only see their own records.</p>
-<table>
-  <tr><th style="width:26%">Screen</th><th>What the member sees / does</th></tr>
-  <tr><td><b>My Account</b></td><td>Name, member code, email, status.</td></tr>
-  <tr><td><b>Loans</b></td><td><b>Apply for loan</b> (loan type, amount, term, purpose; the rate is fixed by loan type), the list of applications and their status, and active loans with outstanding balance. Only active members with no pending application can apply.</td></tr>
-  <tr><td><b>Savings</b></td><td><b>My balances</b> from the cooperative&rsquo;s ledger (share capital, subscription, savings deposit, loan balances &hellip;) and the contributions list.</td></tr>
-  <tr><td><b>Transactions</b></td><td>Recent contributions and the <b>ledger activity</b> (date, reference, account, debit, credit).</td></tr>
-  <tr><td><b>Statements</b></td><td>Balances and ledger activity with a <b>Download statement</b> CSV button.</td></tr>
-  <tr><td><b>Settings</b></td><td>Update the contact number.</td></tr>
-</table>
-
-<h2 class="pb">23. Routine calendar</h2>
-<table>
-  <tr><th style="width:18%">When</th><th>Who</th><th>Do this</th></tr>
-  <tr><td><b>Every day</b></td><td>Cashier</td><td>Daily Collections for fares and sales. <b>Verify</b> digital payments after checking they arrived.</td></tr>
-  <tr><td></td><td>Dispatcher / Driver</td><td>Driver shows QR; dispatcher scans each boarding passenger.</td></tr>
-  <tr><td></td><td>Fleet staff</td><td>Schedule and complete dispatches; record fuel and expenses.</td></tr>
-  <tr><td></td><td>Admin</td><td>Open the <b>Operations Inbox</b>; clear anything listed.</td></tr>
-  <tr><td><b>As they happen</b></td><td>Membership staff</td><td>Approve applications; record contributions.</td></tr>
-  <tr><td></td><td>Loan officer</td><td>Approve loan applications; record repayments.</td></tr>
-  <tr><td></td><td>Admin</td><td>Pay supplier invoices; remit statutory contributions.</td></tr>
-  <tr><td><b>Each payroll period</b></td><td>Admin</td><td>Generate payroll draft &rarr; review &rarr; Approve.</td></tr>
-  <tr><td><b>Month-end</b> (first days of next month)</td><td>Admin / Finance</td><td>Period Close: <b>1. Run month-end</b>, check the trial balance, <b>2. Close month</b>. Print the statements if the Board wants them.</td></tr>
-  <tr><td><b>Year-end</b></td><td>Admin with the Board</td><td>Confirm all months closed; open <b>Surplus Distribution</b>; enter the Board&rsquo;s interest-on-share-capital percentage; <b>Close fiscal year</b>. Export the four statements and notes to PDF for the General Assembly / auditor.</td></tr>
-</table>
-
-<h2>24. What each action posts to the books</h2>
-<p>For reference and for the auditor. &ldquo;Cash leg&rdquo; means Cash on Hand when paid in cash; otherwise the appropriate BPI account.</p>
-<table>
-  <tr><th style="width:36%">Action</th><th>Debit</th><th>Credit</th></tr>
-  <tr><td>POS collection, fare items (confirmed)</td><td>Cash leg</td><td>Service Income</td></tr>
-  <tr><td>POS collection, product items (confirmed)</td><td>Cash leg</td><td>Gross Sales</td></tr>
-  <tr><td>Digital payment pending</td><td colspan="2">No entry until verified; verification posts the same entry</td></tr>
-  <tr><td>Contribution: share capital</td><td>Cash leg</td><td>Paid-up Share Capital (member-tagged)</td></tr>
-  <tr><td>Contribution: subscription deposit</td><td>Cash leg</td><td>Deposit for Share Capital Subscription</td></tr>
-  <tr><td>Contribution: savings</td><td>Cash leg</td><td>Savings Deposit</td></tr>
-  <tr><td>Contribution: butaw</td><td>Cash leg</td><td>Butaw (Dues) Income (service income)</td></tr>
-  <tr><td>Contribution: membership fee</td><td>Cash leg</td><td>Membership Fees (other income)</td></tr>
-  <tr><td>Member withdrawal (savings or capital share)</td><td>Savings Deposit or Share Capital (member-tagged)</td><td>Cash leg</td></tr>
-  <tr><td>Encoder: Daily Collection Report line</td><td>The fund&rsquo;s cash account</td><td>The category&rsquo;s account</td></tr>
-  <tr><td>Encoder: Cash Disbursement line</td><td>The category&rsquo;s account</td><td>The fund&rsquo;s cash account</td></tr>
-  <tr><td>Encoder: fund transfer</td><td>Receiving fund&rsquo;s cash account</td><td>Sending fund&rsquo;s cash account</td></tr>
-  <tr><td>Encoder entry voided</td><td colspan="2">A reversing entry (debits and credits swapped) is posted; the original stays on record</td></tr>
-  <tr><td>Loan approved and disbursed</td><td>Loans Receivable &ndash; Current</td><td>C-Share fund cash (net of fee and deductions); Service Fees; member&rsquo;s paid-up capital and savings if those deductions are set</td></tr>
-  <tr><td>Loan repayment</td><td>Cash leg</td><td>Loans Receivable (principal); Interest Income on Loans</td></tr>
-  <tr><td>Month-end: reclassify overdue</td><td>Loans Receivable &ndash; Past Due</td><td>Loans Receivable &ndash; Current</td></tr>
-  <tr><td>Month-end: provision</td><td>Probable Losses on Loans (expense)</td><td>Allowance for Probable Losses</td></tr>
-  <tr><td>Fuel purchase</td><td>Cost of Service &ndash; Fuel</td><td>Cash leg or Accounts Payable</td></tr>
-  <tr><td>Maintenance completed</td><td>Cost of Service &ndash; Repair and Maintenance</td><td>Cash leg or Accounts Payable</td></tr>
-  <tr><td>Operating expense</td><td>Expense account of the category</td><td>Cash leg or Accounts Payable</td></tr>
-  <tr><td>Payroll approved</td><td>Salaries and Wages; employer statutory share</td><td>Cash leg (net pay); Contributions Payable</td></tr>
-  <tr><td>Inventory received</td><td>Merchandise Inventory</td><td>Cash leg or Accounts Payable</td></tr>
-  <tr><td>Inventory issued</td><td>Cost of Sales / Repair and Maintenance / Office Supplies</td><td>Merchandise Inventory</td></tr>
-  <tr><td>Supplier invoice recorded / paid</td><td>Expense or Inventory / Accounts Payable</td><td>Accounts Payable / Cash leg</td></tr>
-  <tr><td>Depreciation (monthly)</td><td>Depreciation expense</td><td>Accumulated Depreciation of the class</td></tr>
-  <tr><td>Note &ldquo;Record entry&rdquo; (cash in)</td><td>Cash leg</td><td>The selected account</td></tr>
-  <tr><td>Note &ldquo;Record entry&rdquo; (cash out)</td><td>The selected account</td><td>Cash leg</td></tr>
-  <tr><td>Year-end closing</td><td>Each income account</td><td>Each expense account; net to Net Surplus</td></tr>
-  <tr><td>Surplus distribution</td><td>Net Surplus</td><td>Reserve, CETF, Due to CETF Apex, Optional, Community Development, Interest on Share Capital Payable, Patronage Refund Payable</td></tr>
-</table>
-
-<h2 class="pb">25. Troubleshooting</h2>
-<table>
-  <tr><th style="width:34%">Problem</th><th>Cause / fix</th></tr>
-  <tr><td>&ldquo;Could not find the function public.operations_exceptions &hellip; in the schema cache&rdquo; (or any &ldquo;Could not load &hellip;&rdquo; on Operations pages)</td><td>The database does not have that function. Either script 032 was never run or stopped part-way (a failed script rolls back completely), or the API has not refreshed. Open <code>supabase/diagnose_029_034.sql</code>, paste it in the Supabase SQL Editor and run it: every row marked <b>false</b> is a script that is missing. Run the lowest missing one and the ones after it, in order, each as its own query (033 alone, then 034). If everything shows true, run <code>notify pgrst, 'reload schema';</code> and refresh the page.</td></tr>
-  <tr><td>Encoder sees &ldquo;permission denied&rdquo; or empty lists</td><td>Script 034 was not run, or the account type is not <b>encoder</b> and active (Settings &rarr; User Management).</td></tr>
-  <tr><td>Printed driver QR will not scan</td><td>Print on plain A4 at 100% scale (not &ldquo;fit to page&rdquo; shrunk), do not fold across the code, and hold the phone 20&ndash;30 cm away. If the paper was lost, use <b>Issue new code</b> (Section 28); the old paper stops working.</td></tr>
-  <tr><td>Statement banner: books do not balance</td><td>Open Operations Inbox. Most often opening balances do not balance, or an account has no statement line (Account Map / Chart of Accounts).</td></tr>
-  <tr><td>Cash flow does not reconcile</td><td>An account with a balance has no cash-flow class. The banner names it. Fix the account&rsquo;s metadata or report to the system administrator.</td></tr>
-  <tr><td>Cannot post: period closed</td><td>The date falls in a closed month. Reopen that month in Period Close (reason required), post, then close again.</td></tr>
-  <tr><td>Digital payment not showing in the books</td><td>It is still pending. Verify it in Recent collections or the Inbox.</td></tr>
-  <tr><td>Expense went to Miscellaneous</td><td>The category has no mapped account. Fix it in Account Map and mark the Inbox item reviewed.</td></tr>
-  <tr><td>Past-due loan cannot be repaid</td><td>Fixed: past-due loans now appear in the repayment list.</td></tr>
-  <tr><td>Driver sees &ldquo;Your driver profile is not set up yet&rdquo;</td><td>Fleet &rarr; Drivers &rarr; <b>Create driver profile</b> for that login, or link it to an existing driver.</td></tr>
-  <tr><td>Dispatcher camera does not start</td><td>Allow camera permission in the browser; use HTTPS or localhost; or paste the token into the manual field.</td></tr>
-  <tr><td>Member cannot apply for a loan</td><td>Status must be <b>active</b> and there must be no pending application.</td></tr>
-  <tr><td>Loan / member subledger mismatch in the Inbox</td><td>Opening balances were entered without member tags, or loans were entered as plain balances. Void the opening entry and re-enter with member lines / through Loans.</td></tr>
-  <tr><td>Sign-in works but the wrong screen opens</td><td>Check the account type in Settings &rarr; User Management.</td></tr>
-</table>
-<div class="box">Always check <b>General Ledger</b> to see exactly what an action posted. Do not try to fix numbers by deleting records.</div>
-
-<h2>26. Items the Board and auditor must decide</h2>
-<p>These were found in the source documents or are policy choices. The system works without them, but they should be confirmed.</p>
+<h3>Opening Balances (<span class="who">Admin</span> Operations &rarr; Opening Balances)</h3>
+<p>Use this screen <b>once</b> when starting the system to enter the ending balances from the cooperative&rsquo;s latest signed year-end financial statements:</p>
 <ol>
-  <li><b>Loan provision rates</b> by days past due (Settings). Until set, the allowance is zero.</li>
-  <li><b>Statutory payroll rates</b> (Settings). Until set, no deductions are computed.</li>
-  <li><b>Opening balances</b> as of December 31, 2025 must be entered from the signed statements (the photos were cut off).</li>
-  <li><b>Split of the remainder</b> between interest on share capital and patronage refund, and how each is allocated per member (Board policy; entered at year-end).</li>
-  <li><b>Reserve Fund rate:</b> Note 29 mentions at least 50% for the first five years and 10% after. The statement uses 10% and it is editable in Settings.</li>
-  <li><b>Trade and other payables</b> has a note but no line on the printed Statement of Financial Condition; the system adds the line so it balances. Confirm presentation with the auditor.</li>
-  <li><b>&ldquo;Loans Payable &ndash; Current&rdquo;</b> appears under two notes in the printed set; the system keeps one account.</li>
-  <li><b>Butaw (dues):</b> now treated as <b>service income</b> (account 4219), as the Daily Collection Report presents it; confirm with the auditor.</li>
-  <li><b>Encoder categories marked &ldquo;to confirm&rdquo;</b> (Operations &rarr; Account Map) and whether the P5, K-Unit, FEA and Maybank pockets are separate bank/cash accounts.</li>
-  <li><b>Segment lines:</b> whether the face of the Statement of Operations is gross or net of segment operating expenses; the system uses the note&rsquo;s final figure.</li>
-  <li><b>Transportation equipment</b> depreciation class and life (the printed PPE columns were cut off).</li>
+  <li>Set the <b>As of</b> date to December 31 of the prior year.</li>
+  <li>Add one line per account with its ending balance.</li>
+  <li>For <b>member share capital, subscription deposits, and savings</b>, enter <b>one line per member</b> so each member&rsquo;s starting balance matches their Member Portal.</li>
+  <li>Make sure the footer shows <b>Balanced</b> (Total Debits equal Total Credits), then click <b>Post opening balances</b>.</li>
 </ol>
-<p class="small">These decisions are documented in <code>docs/FINANCIAL_EXPERT.md</code>, which is the specification the system is built from and the checklist used to review any change that touches money.</p>
+<div class="box warn"><b>Active member loans:</b> Enter ongoing member loans through the <b>Loans</b> module rather than as plain opening balance lines, so repayment schedules and member balances stay aligned.</div>
 
+<h2>18. Monthly Period Close &amp; Year-End Distribution</h2>
+<h3>Monthly Period Close (Operations &rarr; Period Close)</h3>
+<p>At the start of each new month, close the previous month in two clicks:</p>
+<ol>
+  <li>Select the <b>Month</b> and click <b>1. Run month-end</b>. This automatically posts monthly depreciation, updates overdue loans to Past Due, and calculates the loan loss allowance.</li>
+  <li>Check the <b>Trial Balance</b> below to confirm total debits equal total credits.</li>
+  <li>Click <b>2. Close month</b> to lock the period so no accidental entries can be posted to it.</li>
+</ol>
+<p>If an adjustment is ever required later, click <b>Reopen month</b> and provide a reason (recorded in the activity log), make the correction, and close the month again.</p>
 
-<h2 class="pb">27. The Encoder: daily collection and cash disbursement</h2>
-<p><span class="who">Encoder</span> Signs in at <span class="path">/encoder</span>. This is the person who keeps the cooperative&rsquo;s two daily workbooks. The same screens now post straight to the books, so the administrator no longer re-keys anything.</p>
-<div class="box ok"><b>Rule of thumb.</b> Type what happened today. Never type the same money twice. Savings, capital share and loan payments are entered <b>member by member</b> (so each member&rsquo;s ledger is right); everything else is typed as a lump sum on the two sheets.</div>
+<h3>Year-End &amp; Surplus Distribution (Operations &rarr; Surplus Distribution)</h3>
+<p>Once all twelve months of the year are closed:</p>
+<ol>
+  <li>Select the <b>Year</b> to view the Net Surplus and the statutory allocations (Reserve Fund, CETF Local, CETF Apex, Optional Fund, Community Development Fund).</li>
+  <li>Enter the <b>Board of Directors&rsquo; decision</b> on how to split the remaining distributable surplus between <b>Interest on Share Capital</b> and <b>Patronage Refund</b>.</li>
+  <li>Confirm and click <b>Close fiscal year</b>. The closing and distribution entries are posted automatically, and all twelve months are locked.</li>
+</ol>
+<p>When dividends, patronage refunds, or Apex CETF are later paid out in cash, record those payouts in <b>Notes to Statements &rarr; Other current liabilities</b>.</p>
+
+<h2 class="pb">19. Account Map &amp; Cooperative Settings</h2>
+<h3>Account Map (Operations &rarr; Account Map)</h3>
+<p>Shows how each daily activity, expense category, cash fund (pocket), and encoder sheet row connects to the financial statements. Administrators can review and confirm categories here without needing technical support. Any change applies to new entries going forward.</p>
+
+<h3>Key Cooperative Settings (Settings)</h3>
 <table>
-  <tr><th style="width:26%">Encoder screen</th><th>What it replaces and how it works</th></tr>
-  <tr><td><b>Today</b></td><td>Shows whether today&rsquo;s collection and disbursement were posted, with totals, and links to every task.</td></tr>
-  <tr><td><b>Daily Collection</b></td><td>Replaces DAILY-COLLECTION-REPORT. One line per workbook row (butaw, dispatching, night shift, terminal, registration, management fee, rentals, tire, oil, rice, G-Cash commission and so on), grouped by fund (pocket). Pick the date, type the amounts, click <b>Post daily collection</b>. Lines for savings, capital share, subscription, loan principal and loan interest are shown read-only: they come from the member transactions already recorded.</td></tr>
-  <tr><td><b>Cash Disbursement</b></td><td>Replaces CASH-DISBURSEMENT-EXPENSES: salaries, benefits, supplies, power, rental, communication, donations, LTFRB, burial, professional fee, CETF, dividend, petty cash, rice and tire purchases, P5 and K-Unit items and so on. Same method: date, amounts, <b>Post disbursement</b>.</td></tr>
-  <tr><td><b>Member Transactions</b></td><td>Three tabs: <b>Savings / capital share</b> (also subscription, butaw, membership fee), <b>Loan payment</b> (pick the member, then the loan; interest is taken first, then principal) and <b>Withdrawal</b> (savings or capital share; it cannot be more than the member&rsquo;s balance). Choose which fund the money goes into or comes out of.</td></tr>
-  <tr><td><b>Fund Transfer</b></td><td>Moves cash from one fund to another (for example cash returned to Butaw, or deposited to the bank).</td></tr>
-  <tr><td><b>Driver QR</b></td><td>Prints each driver&rsquo;s QR (Section 28).</td></tr>
-  <tr><td><b>Monthly Report</b></td><td>The workbook&rsquo;s year view: one row per category, one column per month, built from the books. <b>Print / PDF</b> (A4 landscape) or <b>Excel</b>.</td></tr>
-  <tr><td><b>My Entries</b></td><td>Everything she posted. She can <b>Void</b> her own entry until the administrator verifies it.</td></tr>
+  <tr><th style="width:30%">Setting</th><th>Purpose</th></tr>
+  <tr><td><b>Surplus Distribution</b></td><td>Statutory percentages applied at year-end (default 10 / 5 / 5 / 7 / 3).</td></tr>
+  <tr><td><b>Loan Provision Rates</b></td><td>Allowance percentages for current and overdue loans (set per Board and auditor policy).</td></tr>
+  <tr><td><b>Payroll Statutory Rates</b></td><td>Combined employee deduction and employer share percentages for SSS, PhilHealth, and Pag-IBIG.</td></tr>
+  <tr><td><b>Loan Service Fee &amp; Release Deductions</b></td><td>Service fee and optional paid-up share capital / savings retention applied when a loan is approved.</td></tr>
+  <tr><td><b>Organization Profile &amp; Policies</b></td><td>Cooperative name, details, receipt prefixes, and member-facing policies.</td></tr>
+  <tr><td><b>Activity Logs</b></td><td>Permanent audit trail of approvals, setting changes, voids, and reopened periods.</td></tr>
 </table>
-<h3>Her day</h3>
-<ol>
-  <li>Record member transactions as members pay or withdraw (Member Transactions).</li>
-  <li>At the end of the day open <b>Daily Collection</b>, type the lump sums, and post. If the POS already recorded confirmed sales for the day, the page shows that total as a reminder; do not type those sales again.</li>
-  <li>Open <b>Cash Disbursement</b>, type what was paid out, and post.</li>
-  <li>Use <b>Fund Transfer</b> for any cash moved between pockets.</li>
-</ol>
-<h3>Mistakes</h3>
-<p>An entry cannot be edited. Void it (My Entries &rarr; Void, with a reason) and post it again correctly. Voiding posts a reversing entry on the original date, so the books stay complete and the monthly report ignores the voided entry. After the administrator verifies an entry, only the administrator can void it. A closed month cannot take new entries; reopen it first (Section 18).</p>
-<h3>The administrator&rsquo;s part (one click)</h3>
-<ol>
-  <li><b>Operations &rarr; Encoder Entries</b> (or the Operations Inbox) lists everything not yet verified. Open an entry to see its lines, then <b>Verify</b>, or <b>Verify all shown</b>. Verifying records that a person looked; it does not change the books.</li>
-  <li><b>Operations &rarr; Account Map</b> now has <b>Cash funds</b> and <b>Encoder categories</b>. Lines marked <b>To confirm</b> are my best reading of the workbook; check the account once and click <b>Confirm</b> (or <b>Confirm all</b>). The Inbox reminds you only for lines that already have entries.</li>
-  <li><b>Operations &rarr; Collections &amp; Disbursements</b> is the same monthly report for the administrator.</li>
-</ol>
-<div class="box warn"><b>Loans released.</b> When you approve a loan, the cash now comes out of the C-Share fund, net of the service fee and any paid-up / savings deduction set in Settings (Loan Release Deductions). The &ldquo;Loans released&rdquo; line on the Cash Disbursement sheet therefore fills itself; the encoder does not type it.</div>
 
-<h2 class="pb">28. Printing and scanning driver QR codes</h2>
-<p><span class="who">Encoder / Admin</span> Menu: <b>Driver QR</b> (encoder) or <b>Transport &amp; Fleet &rarr; Driver QR Codes</b> (admin).</p>
-<ol>
-  <li>Every driver has <b>one unique, permanent QR</b>. It is created automatically when the driver record exists.</li>
-  <li>Open <b>Driver QR</b>. Tick the drivers (or <b>Select all</b>) and click <b>Print selected</b>, or click <b>Print</b> on one driver.</li>
-  <li>Each driver gets <b>one A4 page</b>: logo, driver name and license number, and the QR itself about <b>half the page tall (145 mm)</b>, with a line of instruction and the code printed small underneath.</li>
-  <li>In the print dialog choose paper <b>A4</b>, scale <b>100%</b>, margins <b>default</b>, and untick &ldquo;Headers and footers&rdquo;.</li>
-  <li>The driver can also sign in at <span class="path">/driver</span>, open <b>My trip QR</b> and print or show it from the phone.</li>
-  <li>The dispatcher scans it (Section 7). The scan finds the driver&rsquo;s current dispatch (ongoing, or scheduled within 12 hours), shows driver, plate, trip number and trips so far today, adds 1 to the count and starts the trip if needed.</li>
-</ol>
-<h3>Lost or shared QR</h3>
-<p>Administrators can click <b>Issue new code</b> on a driver. The old paper stops working at once; print the new one. This is audited. An inactive driver&rsquo;s QR is refused at the scanner.</p>
-<div class="box">A driver with <b>no scheduled or ongoing dispatch</b> is refused with a clear message: schedule the dispatch first (Dispatch &amp; Trips).</div>
-
-<h2>29. Officers and positions</h2>
-<p><span class="who">Staff</span> Menu: <b>Membership &rarr; Officers &amp; Positions</b></p>
-<p>A cooperative has elected officers, committees and appointed management. Assign any <b>active member</b> to a position; the term is kept so past officers stay on record.</p>
-<table>
-  <tr><th style="width:30%">Body</th><th>Positions available</th></tr>
-  <tr><td><b>Board of Directors</b></td><td>Chairperson, Vice-Chairperson, Board Secretary, Treasurer (one each), Board Directors (several)</td></tr>
-  <tr><td><b>Audit, Election, Ethics, Mediation and Conciliation</b></td><td>Chairperson (one) and members</td></tr>
-  <tr><td><b>Credit, Education and Training, Gender and Development</b></td><td>Chairperson (one) and members (appointed committees)</td></tr>
-  <tr><td><b>Management and staff</b></td><td>General Manager (one), Bookkeeper, Cashier / Collection Officer, Loan Officer, Membership Officer, Encoder, Dispatcher</td></tr>
-</table>
-<ol>
-  <li>Search the member, choose the position, set the term start (and an optional planned end date) and click <b>Assign</b>.</li>
-  <li>A single-seat position (for example Chairperson) cannot have two holders: <b>End term</b> on the current holder first. A term past its planned end date frees the seat automatically.</li>
-  <li>The member sees their own position under <b>My Account</b> in the member portal.</li>
-</ol>
-<div class="box">A position does not give system access. Access comes only from the account type (Section 2). Assigning &ldquo;Encoder&rdquo; as a position is a record; the person still needs an <b>encoder</b> login to use the Encoder desk.</div>
-
-<h2>30. Security: who can do what</h2>
+<h2>20. Member Portal &amp; Driver Portal</h2>
+<h3>Member Portal (<span class="who">Member</span>)</h3>
+<p>Every cooperative member can sign in to view their own records privately:</p>
 <ul>
-  <li>An account&rsquo;s type, active status and member link can be changed <b>only by an administrator</b>. (Earlier, any signed-in user could change their own type from the browser; script 034 closes that.)</li>
-  <li>The <b>encoder</b> can read members and loans so she can pick them, and can post only through the controlled forms. She cannot read the general ledger, verify her own entries, regenerate a QR, assign positions, approve loans or change settings.</li>
-  <li>Every posting is checked by the database: balanced, idempotent (a double click cannot post twice), not in a closed month, and not dated in the future.</li>
-  <li>Voids, verification, QR re-issue, position changes and setting changes are written to the audit log.</li>
+  <li><b>Dashboard &amp; My Account:</b> Membership ID, active status, contact details, and any cooperative officer positions held.</li>
+  <li><b>Loans:</b> Apply for a new loan (when active with no pending application), track application status, and check remaining balances on active loans.</li>
+  <li><b>Savings &amp; Transactions:</b> Live view of share capital, subscription deposits, savings balances, and full transaction history.</li>
+  <li><b>Statements:</b> View and download a personal statement as a spreadsheet file (CSV).</li>
+  <li><b>Settings:</b> Update personal contact number.</li>
 </ul>
 
-<div class="box warn" style="margin-top:14pt"><b>Not tax or audit advice.</b> The statements are produced from the cooperative&rsquo;s own books. Have the external auditor review them before they are presented to the General Assembly or filed with the CDA.</div>
+<h3>Driver Portal (<span class="who">Driver</span>)</h3>
+<p>Drivers are cooperative members too, so they get <b>every Member Portal page</b> plus a dedicated <b>Driver</b> menu on the left:</p>
+<ul>
+  <li><b>Driver Home:</b> Today&rsquo;s trip status, upcoming dispatches, monthly trip and passenger totals, and quick links.</li>
+  <li><b>My Trip QR:</b> Displays the driver&rsquo;s permanent QR code with a button to print it on A4 paper, plus active boarding details.</li>
+  <li><b>My Trips:</b> Full list of assigned dispatches showing where each trip works (Cavite area or custom location), vehicle used, passengers counted, and status filters.</li>
+  <li><b>My Vehicle:</b> Read-only view of the driver&rsquo;s assigned unit (plate number, model, seating capacity, status) and its recent service history.</li>
+</ul>
+
+<h2 class="pb">21. Daily, Monthly &amp; Yearly Routine</h2>
+<table>
+  <tr><th style="width:20%">Schedule</th><th style="width:20%">Who</th><th>Routine Tasks</th></tr>
+  <tr><td><b>Every day</b></td><td>Encoder</td><td>Record member transactions as they happen; post Daily Collection, Cash Disbursement, and any Fund Transfers at day-end.</td></tr>
+  <tr><td></td><td>Cashier / Staff</td><td>Record POS collections; verify digital payments (GCash, Maya, QR Ph, bank transfer) once received.</td></tr>
+  <tr><td></td><td>Fleet &amp; Dispatch</td><td>Schedule dispatches with locations; drivers show QR and dispatchers scan boarding passengers; complete finished trips; log fuel and repairs.</td></tr>
+  <tr><td></td><td>Admin</td><td>Check the <b>Operations Inbox</b> and clear any pending verifications or alerts; verify Encoder Entries.</td></tr>
+  <tr><td><b>As needed</b></td><td>Admin / Officers</td><td>Approve membership applications, approve loan applications, record loan repayments, pay supplier bills, and update officer positions.</td></tr>
+  <tr><td><b>Each payday</b></td><td>Admin</td><td>Generate payroll draft, review deductions, and approve payroll.</td></tr>
+  <tr><td><b>Monthly</b></td><td>Admin / Finance</td><td>Open <b>Period Close</b> &rarr; Run month-end &rarr; check Trial Balance &rarr; Close month. Export monthly reports if needed.</td></tr>
+  <tr><td><b>Yearly</b></td><td>Admin &amp; Board</td><td>Confirm all 12 months are closed; open <b>Surplus Distribution</b>; enter Board&rsquo;s interest/patronage split; close fiscal year; print/export the four Financial Statements and Notes for the General Assembly and external auditor.</td></tr>
+</table>
+
+<h2>22. Common Questions &amp; Troubleshooting</h2>
+<table>
+  <tr><th style="width:35%">Situation</th><th>What To Do</th></tr>
+  <tr><td><b>A driver sees &ldquo;Your driver profile is not set up yet&rdquo;</b></td><td>An Admin opens <b>Transport &amp; Fleet &rarr; Drivers</b> and clicks <b>Create driver profile</b> next to that login (or links it to an existing driver record).</td></tr>
+  <tr><td><b>A printed driver QR will not scan</b></td><td>Reprint on plain A4 at 100% scale (do not shrink to fit), avoid folding across the QR pattern, and hold the camera 20&ndash;30 cm away. If lost or damaged, an Admin can click <b>Issue new code</b> and print a fresh copy.</td></tr>
+  <tr><td><b>Dispatcher camera does not start</b></td><td>Allow camera access when the browser prompts, or type the backup code printed under the QR into the Manual code box.</td></tr>
+  <tr><td><b>A digital payment is not showing in reports</b></td><td>Digital payments stay pending until confirmed. Check that the money arrived, then click <b>Verify</b> in Recent Collections or the Operations Inbox.</td></tr>
+  <tr><td><b>Cannot post because a month is closed</b></td><td>Closed months are protected from accidental edits. If a genuine correction is needed, an Admin opens <b>Period Close</b>, clicks <b>Reopen month</b> (with a reason), posts the entry, and closes the month again.</td></tr>
+  <tr><td><b>Encoder made a typing mistake</b></td><td>Open <b>My Entries</b>, click <b>Void</b> with a short reason, and enter the correct sheet again. (If already verified by an Admin, ask the Admin to void it.)</td></tr>
+  <tr><td><b>A member cannot apply for a loan</b></td><td>Check that the member&rsquo;s status is <b>Active</b> and that they do not already have a pending loan application waiting for review.</td></tr>
+  <tr><td><b>Sign-in opens the wrong workspace</b></td><td>Ask an Admin to check the person&rsquo;s assigned role and Active status in <b>User &amp; Access Management</b>.</td></tr>
+  <tr><td><b>A page shows a technical loading error</b></td><td>Refresh the page once. If the message remains, take a screenshot of the error and contact your system administrator.</td></tr>
+</table>
+
+<div class="box warn" style="margin-top:14pt"><b>Governance reminder:</b> Financial statements generated by KAAGAPAY reflect the cooperative&rsquo;s recorded transactions. Always have the Board of Directors and external auditor review year-end statements before presenting them to the General Assembly or filing with the CDA.</div>
 
 </body>
 </html>

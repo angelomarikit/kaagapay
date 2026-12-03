@@ -14,6 +14,7 @@ const LINKS = [
   { to: '/encoder/driver-qr', label: 'Driver QR' },
   { to: '/encoder/report', label: 'Monthly Report' },
   { to: '/encoder/entries', label: 'My Entries' },
+  { to: '/encoder/user-guides', label: 'User Guides' },
 ]
 
 export function EncoderLayout() {

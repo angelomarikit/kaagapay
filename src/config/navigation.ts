@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   BarChart3,
+  BookOpen,
   Bus,
   Calculator,
   ClipboardCheck,
@@ -115,6 +116,7 @@ export const adminNavigation: NavItem[] = [
   { title: 'Document Management', href: '/admin/documents', icon: FileText },
   { title: 'Reports & Analytics', href: '/admin/reports', icon: BarChart3 },
   { title: 'User & Access Management', href: '/admin/users', icon: Shield },
+  { title: 'User Guides', href: '/admin/user-guides', icon: BookOpen },
   { title: 'Settings', href: '/admin/settings', icon: Settings },
 ]
 

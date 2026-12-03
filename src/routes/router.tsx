@@ -68,6 +68,7 @@ import { DriverQrPrintPage } from '@/features/encoder/DriverQrPrintPage'
 import { CollectionsReportPage } from '@/features/encoder/CollectionsReportPage'
 import { EntriesPage } from '@/features/encoder/EntriesPage'
 import { PositionsPage } from '@/features/membership/PositionsPage'
+import { UserGuidesPage } from '@/features/guides/UserGuidesPage'
 
 function AdminShell({ children }: { children: ReactNode }) {
   return <AdminLayout>{children}</AdminLayout>
@@ -117,6 +118,7 @@ export const router = createBrowserRouter([
               { path: '/encoder/driver-qr', element: <DriverQrPrintPage /> },
               { path: '/encoder/report', element: <CollectionsReportPage /> },
               { path: '/encoder/entries', element: <EntriesPage /> },
+              { path: '/encoder/user-guides', element: <UserGuidesPage /> },
             ],
           },
         ],
@@ -174,6 +176,7 @@ export const router = createBrowserRouter([
           { path: '/admin/inventory', element: <AdminShell><InventoryPage /></AdminShell> },
           { path: '/admin/documents', element: <AdminShell><DocumentsPage /></AdminShell> },
           { path: '/admin/users', element: <AdminShell><UsersPage /></AdminShell> },
+          { path: '/admin/user-guides', element: <AdminShell><UserGuidesPage /></AdminShell> },
         ],
       },
       {

@@ -70,7 +70,7 @@ Cash and cash equivalents; loans and receivables; inventories; other current ass
 4. Note 29 says the reserve is at least 50% for the first five years and 10% thereafter; the statement uses 10%. Decision recorded: fixed 10%, editable in Settings (`surplus_distribution`).
 5. The printed pages are cut off at the right edge. No balances are visible except the PPE figures above. Opening balances must be entered from the signed statement.
 6. Whether the segment lines on the face of the Statement of Operations are "gross" or net of segment operating expenses is not clear (the notes subtract segment operating expenses; the face says "gross"). Decision: the face uses the note's final figure. This matters only if segment operating expense accounts are used; automation only uses cost of service and cost of sales. OPEN.
-7. "Butaw" (dues) treatment: income or fund? Decision: mapped to membership fees (other income) through `contribution_categories.gl_account_id`, editable without code. OPEN.
+7. "Butaw" (dues) treatment: income or fund? The encoder's Daily Collection Report lists Butaw first under "service income" with dispatching, night shift, terminal, registration and management fees. Decision (migration 034): butaw is service income, account 4219 Butaw (Dues) Income, still editable through `contribution_categories.gl_account_id`. OPEN for the auditor, but it now matches how the cooperative's own workbook presents it.
 8. Member allocation of Interest on Share Capital and Patronage Refund (basis, rates) is a Board policy not in the documents. The ledger holds the totals; per-member allocation is OPEN.
 
 ---
@@ -187,7 +187,14 @@ All entries are posted by database functions. The account for each leg comes fro
 | Member contribution: share capital | Cash leg | 3010 | member |
 | Member contribution: subscription deposit | Cash leg | 3020 | member |
 | Member contribution: savings deposit | Cash leg | 2110 | member |
-| Member contribution: butaw or membership fee | Cash leg | 4420 (category-mapped) | member |
+| Member contribution: butaw | Cash leg | 4219 (category-mapped) | member |
+| Member contribution: membership fee | Cash leg | 4420 (category-mapped) | member |
+| Member withdrawal: savings or capital share | 2110 or 3010 (cannot exceed the member's balance) | Cash leg | member |
+| Loan approval deductions (paid-up %, savings %, set in Settings) | part of 1120 principal | 3010 paid-up, 2110 savings, member-tagged, instead of cash | member, loan |
+| Encoder: Daily Collection Report line | that fund's cash account | the category's account (see section 11) | none |
+| Encoder: Cash Disbursement line | the category's account | that fund's cash account | none |
+| Encoder: fund transfer | to-fund cash account | from-fund cash account | none |
+| Encoder entry voided | reversing entry (debits and credits swapped), original stays | | source_type `encoder_batch_void` |
 | Loan approval and disbursement | 1120 principal | Cash leg (principal less fee), 4120 service fee | member, loan |
 | Loan repayment | Cash leg | 1120 (or 1121 if past due) principal, 4110 interest | member, loan |
 | Loan reclassification (monthly) | 1121 | 1120 | member, loan |
@@ -273,6 +280,7 @@ Human action, only these:
 3. Month close: one click after the system shows the trial balance is clean.
 4. Year-end close and the Board's split of the remainder.
 5. Resolve exceptions in the Operations Inbox (unmapped expense category, unbalanced check, subledger mismatch, provision rates not set).
+6. Verify the encoder's entries (one click, or "Verify all"), and confirm any encoder category account marked "to confirm" once.
 
 Everything else is read-only for the person doing day-to-day work.
 
@@ -280,12 +288,30 @@ Everything else is read-only for the person doing day-to-day work.
 
 ## 9. Open items for the auditor and the Board
 
+- Encoder categories whose account is "to confirm" (section 11). The administrator confirms each once under Operations, Account Map.
+- Whether the P5, K-Unit, FEA and Maybank pockets in the cooperative's workbooks are separate bank/cash accounts (modelled that way: 1024-1028) or sub-funds of one account.
+- Old versus new loan collections (the workbook splits them) are posted to the same loan accounts; the split is not kept.
 - Provision rates by past-due bucket (`loan_provision_rates`). Default is 0 for every bucket and the Inbox warns until they are set. Rates are the Board's and auditor's call.
 - Statutory payroll rates (`payroll_statutory`). Default is 0.
 - Items marked OPEN in section 2.
 - Per-member allocation of interest on share capital and patronage refund.
 - Whether transportation equipment belongs in PPE class 1540 or another class (the printed PPE columns are cut off).
 - Opening balances as of December 31, 2025 must be entered once from the signed statements (Operations, Opening Balances).
+
+---
+
+## 11. The encoder's daily books (migration 034)
+
+The cooperative's encoder keeps two workbooks: DAILY-COLLECTION-REPORT (what came in, by pocket) and CASH-DISBURSEMENT-EXPENSES (what went out, by pocket). They are now posted through the same engine as everything else.
+
+- **Pockets are cash funds** (`cash_funds`): Butaw 1021, C-Share 1022, Sales 1023, P5 1024, Savings 1025, K-Unit 1026, FEA 1027, Maybank 1028. Every encoder line moves one fund's cash account against one category account.
+- **Categories** (`encoder_categories`) are the workbook rows. `entry_mode = 'direct'` rows are lump sums the encoder types (butaw, fees, rentals, sales by product line, salaries, supplies, utilities and so on). `entry_mode = 'module'` rows (savings, capital share, subscription, loan principal and interest collected, loans released, savings and share withdrawals) are never typed as lumps: they are posted member by member, so the member subledger always agrees with the control accounts (invariants 3 and 4). The workbook shows them read-only from the ledger.
+- **Entry**: `post_encoder_batch` (kind receipt or disbursement), `post_fund_transfer`, both idempotent on `client_request_id`, period-locked, and refusing future dates, negative amounts, wrong-kind categories and module categories. Batch references: DCR-YYYYMMDD-nn, CDV-YYYYMMDD-nn, FTR-YYYYMMDD-nn.
+- **Supervision**: the encoder never needs approval to post. The administrator verifies batches in one click (Operations, Encoder Entries, or the Inbox), which records that a person looked; it does not change the books. Posted entries cannot be edited: a mistake is voided (`void_encoder_batch`), which posts a reversing entry on the original date unless that month is closed. The encoder may void only her own unverified entries.
+- **Confirmed flag**: categories whose account is my reading of the workbook (for example "Grant", "Surety bond", "Slot 200K", the FEA pocket as liability 2710) carry `confirmed = false`. The Inbox lists them once there is activity on them; "Confirm all" or per-line confirmation clears them.
+- **POS overlap**: if the cooperative's POS already records and posts a day's sales, the encoder must not type the same sales again. The sheet shows the POS total for the day as a warning.
+- **Monthly report** (`encoder_monthly_report`): one row per category, one column per month, from the ledger and the encoder lines. Voided entries are excluded.
+- **Not verified by a human accountant**: the category-to-account choices, the pocket model, and butaw as service income. Everything else is enforced and tested (supabase/tests).
 
 ---
 

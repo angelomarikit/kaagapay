@@ -82,6 +82,11 @@ export const settingsGroups: SettingsGroup[] = [
         slug: 'loan-service-fee',
         description: 'Service fee percent deducted at loan approval.',
       },
+      {
+        title: 'Loan Release Deductions',
+        slug: 'loan-deductions',
+        description: 'Paid-up capital share and savings taken from loan proceeds.',
+      },
     ],
   },
   {

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { KpiCard } from '@/components/shared/KpiCard'
-import { parseBoardingQrString } from '@/lib/dispatchQr'
+import { classifyScannedQr, type ScannedQr } from '@/lib/dispatchQr'
 import { relationOne } from '@/lib/supabaseRelation'
 import { supabase } from '@/lib/supabase'
 
@@ -17,6 +17,10 @@ type ScanResult = {
   dispatch_number: string
   passenger_count: number
   scanned_at: string
+  driver_name?: string
+  vehicle_plate?: string | null
+  route_name?: string | null
+  trips_today?: number
 }
 
 export function DispatcherScannerPage() {
@@ -76,23 +80,22 @@ export function DispatcherScannerPage() {
   })
 
   const scanBoarding = useMutation({
-    mutationFn: async (token: string) => {
-      const { data, error } = await supabase.rpc('scan_dispatch_boarding', { p_token: token })
+    mutationFn: async (scan: ScannedQr) => {
+      const { data, error } =
+        scan.kind === 'driver'
+          ? await supabase.rpc('scan_driver_qr', { p_code: scan.code })
+          : await supabase.rpc('scan_dispatch_boarding', { p_token: scan.token })
       if (error) throw error
-      return data as {
-        dispatch_number: string
-        passenger_count: number
-        scanned_at: string
-      }
+      return data as ScanResult
     },
     onSuccess: (data) => {
       setScanMessageError(null)
-      setLastScan({
-        dispatch_number: data.dispatch_number,
-        passenger_count: data.passenger_count,
-        scanned_at: data.scanned_at,
-      })
-      setScanMessage(`Counted — ${data.dispatch_number} now at ${data.passenger_count} passenger(s).`)
+      setLastScan(data)
+      setScanMessage(
+        data.driver_name
+          ? `${data.driver_name} · ${data.vehicle_plate ?? 'no plate'} · ${data.dispatch_number} (trip ${data.trips_today ?? 1} today) — count ${data.passenger_count}.`
+          : `Counted — ${data.dispatch_number} now at ${data.passenger_count} passenger(s).`,
+      )
       qc.invalidateQueries({ queryKey: ['dispatch-boarding-stats'] })
       qc.invalidateQueries({ queryKey: ['dispatch-boarding-recent'] })
       qc.invalidateQueries({ queryKey: ['dispatches'] })
@@ -107,13 +110,13 @@ export function DispatcherScannerPage() {
     (raw: string) => {
       const now = Date.now()
       if (now - cooldownRef.current < 1200) return
-      const token = parseBoardingQrString(raw)
-      if (!token) {
+      const scan = classifyScannedQr(raw)
+      if (!scan) {
         setScanMessageError('Unrecognized QR format')
         return
       }
       cooldownRef.current = now
-      scanBoarding.mutate(token)
+      scanBoarding.mutate(scan)
     },
     [scanBoarding],
   )
@@ -171,7 +174,7 @@ export function DispatcherScannerPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Scan driver QR</CardTitle>
-          <p className="text-xs text-slate-500">Each successful scan adds 1 to the dispatch passenger count and auto-starts the trip if needed.</p>
+          <p className="text-xs text-slate-500">Scan the driver&apos;s printed QR to log the trip. Each successful scan adds 1 to that dispatch&apos;s count and starts the trip if needed.</p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div id={SCANNER_ELEMENT_ID} className="overflow-hidden rounded-lg border border-slate-200 bg-black/5" />
@@ -190,14 +193,14 @@ export function DispatcherScannerPage() {
 
           <div>
             <Label htmlFor="manual-token" className="text-xs text-slate-600">
-              Manual token (fallback)
+              Manual code (fallback)
             </Label>
             <div className="mt-1 flex gap-2">
               <Input
                 id="manual-token"
                 value={manualToken}
                 onChange={(e) => setManualToken(e.target.value)}
-                placeholder="Paste token from driver screen"
+                placeholder="KAAGAPAY:DRIVER:… (printed under the QR)"
                 className="font-mono text-xs"
               />
               <Button

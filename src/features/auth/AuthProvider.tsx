@@ -13,7 +13,7 @@ export type Profile = {
   id: string
   email: string | null
   full_name: string | null
-  user_type: 'staff' | 'member' | 'pending' | 'driver' | 'dispatcher'
+  user_type: 'staff' | 'member' | 'pending' | 'driver' | 'dispatcher' | 'encoder'
   member_id: string | null
   is_active: boolean
 }
@@ -110,6 +110,7 @@ export function useHomePath() {
   if (profile?.user_type === 'member') return '/member'
   if (profile?.user_type === 'driver') return '/driver'
   if (profile?.user_type === 'dispatcher') return '/dispatcher'
+  if (profile?.user_type === 'encoder') return '/encoder'
   if (profile?.user_type === 'staff') return '/admin'
   return '/login'
 }

@@ -19,3 +19,12 @@
     font-family: var(--font-sans);
   }
 }
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  body {
+    background: #fff;
+  }
+}

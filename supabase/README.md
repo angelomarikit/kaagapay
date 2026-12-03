@@ -38,7 +38,21 @@ Execute SQL files in `migrations/` **in numeric order** using the Supabase SQL E
 32. `031_statement_functions.sql` (`fs_account_balances`, `trial_balance`, `note_ledger`, member subledger functions)
 33. `032_period_close_automation.sql` (fixed assets and depreciation, loan reclassification and provisioning, month-end and year-end close, surplus distribution, `operations_exceptions` inbox)
 
-Run 028 (both parts) first, then 029 → 032 in order, each as its own query. After 032: set up staff/dispatcher/driver accounts, enter opening balances under **Operations → Opening Balances** (tag member lines so member balances start correctly), and set provision and payroll rates under **Settings**. See `docs/FINANCIAL_EXPERT.md` for the accounting rules behind these files.
+34. `033_encoder_user_type.sql` (**run alone first** — adds the `encoder` enum value)
+35. `034_encoder_positions_qr.sql` (run as a **second, separate query** — encoder role and daily books, cash funds, encoder categories, member withdrawals, loan release deductions, officers and positions, permanent driver QR, and a security fix that stops users from editing their own account type)
+
+Run 028 (both parts) first, then 029 → 032 in order, then 033 and 034, each as its own query. After 032: set up staff/dispatcher/driver accounts, enter opening balances under **Operations → Opening Balances** (tag member lines so member balances start correctly), and set provision and payroll rates under **Settings**. See `docs/FINANCIAL_EXPERT.md` for the accounting rules behind these files.
+
+### Not sure what is already in your database?
+
+Run `diagnose_029_034.sql` in the SQL Editor. It only reads, and lists which of 029-034 are present. Typical reasons the Operations Inbox shows “Could not find the function public.operations_exceptions”:
+
+- 032 was never run, or stopped part-way (a failed query rolls back everything in it, so the function is simply absent). Run 029 → 032 in order and read each result for an error.
+- All of them ran but the API still has the old list of functions. Run `notify pgrst, 'reload schema';`.
+
+## Local SQL checks
+
+`npx vitest run supabase/tests` applies every migration to a throw-away in-memory Postgres and tests the money, access and QR rules. It does not touch your Supabase project.
 
 ## If a migration says “relation already exists”
 

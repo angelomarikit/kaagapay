@@ -25,6 +25,7 @@ import {
   UserManagementPanel,
   LoanProvisionPanel,
   LoanServiceFeePanel,
+  LoanDeductionsPanel,
   PayrollStatutoryPanel,
   SurplusDistributionPanel,
 } from './settingsPanels'
@@ -42,6 +43,7 @@ const panels: Record<string, () => ReactElement> = {
   'loan-provision': LoanProvisionPanel,
   'payroll-statutory': PayrollStatutoryPanel,
   'loan-service-fee': LoanServiceFeePanel,
+  'loan-deductions': LoanDeductionsPanel,
   'membership-configuration': MembershipConfigurationPanel,
   'capital-share-contributions': CapitalShareContributionsPanel,
   'dividends-patronage': DividendsPatronagePanel,

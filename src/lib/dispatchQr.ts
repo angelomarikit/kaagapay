@@ -38,3 +38,27 @@ export function parseBoardingQrString(raw: string): string | null {
 
   return null
 }
+/** Permanent driver QR (printed on paper). Identifies the driver; the dispatcher's scan finds the driver's current trip. */
+export const DRIVER_QR_PREFIX = 'KAAGAPAY:DRIVER:'
+
+export function encodeDriverQrString(code: string): string {
+  return `${DRIVER_QR_PREFIX}${code}`
+}
+
+export function parseDriverQrString(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith(DRIVER_QR_PREFIX)) return null
+  const code = trimmed.slice(DRIVER_QR_PREFIX.length).trim()
+  return /^[a-z0-9]{16,128}$/i.test(code) ? code : null
+}
+
+export type ScannedQr = { kind: 'driver'; code: string } | { kind: 'boarding'; token: string }
+
+/** One entry point for the dispatcher scanner: a printed driver QR or a rotating boarding QR. */
+export function classifyScannedQr(raw: string): ScannedQr | null {
+  const driver = parseDriverQrString(raw)
+  if (driver) return { kind: 'driver', code: driver }
+  const token = parseBoardingQrString(raw)
+  if (token) return { kind: 'boarding', token }
+  return null
+}

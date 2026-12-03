@@ -30,7 +30,11 @@ export function OperationsInboxPage() {
     queryFn: async () => {
       const { data: rows, error: e } = await supabase.rpc('operations_exceptions')
       if (e) throw e
-      return (rows ?? []) as Exception[]
+      const all = (rows ?? []) as Exception[]
+      // Encoder items come from migration 034. If it is not applied yet the rest of the inbox must still work.
+      const enc = await supabase.rpc('encoder_exceptions')
+      if (!enc.error) all.push(...((enc.data ?? []) as Exception[]))
+      return all
     },
     refetchInterval: 60_000,
   })
@@ -48,6 +52,17 @@ export function OperationsInboxPage() {
     onSuccess: refresh,
   })
 
+  const verifyEncoder = useMutation({
+    mutationFn: async (id: string) => {
+      const { error: e } = await supabase.rpc('verify_encoder_batches', { p_ids: [id] })
+      if (e) throw e
+    },
+    onSuccess: () => {
+      refresh()
+      void qc.invalidateQueries({ queryKey: ['encoder-batches'] })
+    },
+  })
+
   const resolve = useMutation({
     mutationFn: async (id: string) => {
       const { error: e } = await supabase.rpc('resolve_entry_review', { p_entry_id: id })
@@ -57,7 +72,7 @@ export function OperationsInboxPage() {
   })
 
   const sorted = [...data].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])
-  const actionError = (verify.error ?? resolve.error) as Error | null
+  const actionError = (verify.error ?? resolve.error ?? verifyEncoder.error) as Error | null
 
   return (
     <div>
@@ -75,7 +90,7 @@ export function OperationsInboxPage() {
       {error ? (
         <EmptyState
           title="Could not load the inbox"
-          description={`${(error as Error).message}. Run migrations 029-032 in the Supabase SQL Editor if you have not yet.`}
+          description={`${(error as Error).message}. The database does not have this function yet, or the API has not refreshed its list. Run supabase/diagnose_029_034.sql in the Supabase SQL Editor to see which migration is missing, apply 029 to 034 in order (033 on its own), then run: notify pgrst, 'reload schema';`}
         />
       ) : null}
       {isLoading ? <p className="text-sm text-slate-500">Loading…</p> : null}
@@ -137,6 +152,21 @@ export function OperationsInboxPage() {
                       Mark reviewed
                     </Button>
                   </>
+                ) : null}
+                {x.action === 'verify_encoder_batch' && x.ref_id ? (
+                  <>
+                    <Button size="sm" variant="outline" asChild>
+                      <Link to="/admin/operations/encoder-entries">Review</Link>
+                    </Button>
+                    <Button size="sm" disabled={verifyEncoder.isPending} onClick={() => verifyEncoder.mutate(x.ref_id as string)}>
+                      Verify
+                    </Button>
+                  </>
+                ) : null}
+                {x.action === 'encoder_categories' ? (
+                  <Button size="sm" variant="outline" asChild>
+                    <Link to="/admin/operations/account-map">Confirm accounts</Link>
+                  </Button>
                 ) : null}
                 {x.action === 'account_map' ? (
                   <Button size="sm" variant="outline" asChild>

@@ -27,7 +27,23 @@ export function RequireAuth() {
   return <Outlet />
 }
 
-export function RequireStaffRole() {
+type UserType = 'staff' | 'member' | 'pending' | 'driver' | 'dispatcher' | 'encoder'
+
+const HOME_BY_TYPE: Record<UserType, string> = {
+  staff: '/admin',
+  member: '/member',
+  pending: '/pending-approval',
+  driver: '/driver',
+  dispatcher: '/dispatcher',
+  encoder: '/encoder',
+}
+
+/** Where a signed-in user belongs. Each guard sends people home when they open the wrong area. */
+export function homePathForUserType(userType: string | undefined | null): string {
+  return HOME_BY_TYPE[userType as UserType] ?? '/login'
+}
+
+function RequireUserTypes({ allow }: { allow: UserType[] }) {
   const { profile, loading } = useAuth()
 
   if (loading) return <LoadingSkeleton className="m-8 h-10 w-64" />
@@ -36,72 +52,29 @@ export function RequireStaffRole() {
     return <Navigate to="/pending-approval" replace />
   }
 
-  if (profile?.user_type === 'driver') {
-    return <Navigate to="/driver" replace />
-  }
-  if (profile?.user_type === 'dispatcher') {
-    return <Navigate to="/dispatcher" replace />
-  }
-  if (profile?.user_type !== 'staff') {
-    return <Navigate to="/member" replace />
+  if (!profile || !allow.includes(profile.user_type)) {
+    return <Navigate to={homePathForUserType(profile?.user_type)} replace />
   }
 
   return <Outlet />
+}
+
+export function RequireStaffRole() {
+  return <RequireUserTypes allow={['staff']} />
 }
 
 export function RequireDriverRole() {
-  const { profile, loading } = useAuth()
-
-  if (loading) return <LoadingSkeleton className="m-8 h-10 w-64" />
-
-  if (profile?.user_type === 'pending') {
-    return <Navigate to="/pending-approval" replace />
-  }
-
-  if (profile?.user_type !== 'driver') {
-    return <Navigate to={profile?.user_type === 'dispatcher' ? '/dispatcher' : profile?.user_type === 'staff' ? '/admin' : '/member'} replace />
-  }
-
-  return <Outlet />
+  return <RequireUserTypes allow={['driver']} />
 }
 
 export function RequireDispatcherRole() {
-  const { profile, loading } = useAuth()
+  return <RequireUserTypes allow={['dispatcher', 'staff']} />
+}
 
-  if (loading) return <LoadingSkeleton className="m-8 h-10 w-64" />
-
-  if (profile?.user_type === 'pending') {
-    return <Navigate to="/pending-approval" replace />
-  }
-
-  if (profile?.user_type !== 'dispatcher' && profile?.user_type !== 'staff') {
-    return <Navigate to={profile?.user_type === 'driver' ? '/driver' : '/member'} replace />
-  }
-
-  return <Outlet />
+export function RequireEncoderRole() {
+  return <RequireUserTypes allow={['encoder', 'staff']} />
 }
 
 export function RequireMemberRole() {
-  const { profile, loading } = useAuth()
-
-  if (loading) return <LoadingSkeleton className="m-8 h-10 w-64" />
-
-  if (profile?.user_type === 'pending') {
-    return <Navigate to="/pending-approval" replace />
-  }
-
-  if (profile?.user_type === 'driver') {
-    return <Navigate to="/driver" replace />
-  }
-  if (profile?.user_type === 'dispatcher') {
-    return <Navigate to="/dispatcher" replace />
-  }
-  if (profile?.user_type === 'staff') {
-    return <Navigate to="/admin" replace />
-  }
-  if (profile?.user_type !== 'member') {
-    return <Navigate to="/login" replace />
-  }
-
-  return <Outlet />
+  return <RequireUserTypes allow={['member']} />
 }

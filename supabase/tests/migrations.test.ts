@@ -1,0 +1,296 @@
+// @vitest-environment node
+/**
+ * Applies every migration to a throw-away in-memory Postgres (PGlite) and exercises the money and
+ * access rules end to end. This proves the SQL runs on a fresh database; it does not touch Supabase.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { PGlite } from '@electric-sql/pglite'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+const MIGRATIONS = path.resolve(__dirname, '../migrations')
+
+// 028a/028b were historically one file; keep the order the README documents
+const sortKey = (f: string) => f.replace('028_driver_dispatcher_user_types', '028a_').replace('028_driver_dispatcher_qr', '028b_')
+
+let db: PGlite
+
+async function boot() {
+  const d = new PGlite()
+  await d.exec(`
+    create role anon nologin; create role authenticated nologin; create role service_role nologin;
+    create schema auth;
+    create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb, encrypted_password text, created_at timestamptz default now());
+    create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    create or replace function auth.role() returns text language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon') $$;
+    create schema storage;
+    create table storage.buckets (id text primary key, name text, public boolean default false);
+    create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid);
+    alter table storage.objects enable row level security;
+    grant usage on schema public, auth to anon, authenticated, service_role;
+  `)
+  const files = fs
+    .readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith('.sql'))
+    .sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
+  for (const f of files) {
+    const sql = fs.readFileSync(path.join(MIGRATIONS, f), 'utf8').replace(/create extension if not exists [^;]+;/gi, '')
+    try {
+      await d.exec(sql)
+    } catch (e) {
+      throw new Error(`Migration ${f} failed: ${(e as Error).message}`)
+    }
+  }
+  // Supabase grants table access to the API roles by default; row level security then decides who sees what
+  await d.exec(`grant all on all tables in schema public to anon, authenticated, service_role; grant all on all sequences in schema public to anon, authenticated, service_role;`)
+  return d
+}
+
+async function makeUser(email: string, type: string) {
+  const id = (await db.query<{ id: string }>(`insert into auth.users (email) values ($1) returning id`, [email])).rows[0].id
+  await db.query(`update public.profiles set user_type = $2::user_type, is_active = true, full_name = $1 where id = $3`, [email, type, id])
+  return id
+}
+
+async function asOwner() {
+  await db.query(`reset role`)
+}
+
+async function as(userId: string) {
+  await db.query(`reset role`)
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false), set_config('request.jwt.claim.role', 'authenticated', false)`, [userId])
+  await db.query(`set role authenticated`)
+}
+
+const uuid = () => crypto.randomUUID()
+const json = (v: unknown) => JSON.stringify(v)
+
+async function rpc<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+  return (await db.query<T>(sql, params)).rows
+}
+
+async function denied(sql: string, params: unknown[] = []) {
+  await expect(db.query(sql, params)).rejects.toThrow()
+}
+
+describe('migrations 001-034 on a fresh database', () => {
+  let admin: string
+  let encoder: string
+  let dispatcher: string
+  let driverUser: string
+  let memberId: string
+  let cats: { id: string; code: string }[]
+  const cat = (code: string) => cats.find((c) => c.code === code)!.id
+
+  beforeAll(async () => {
+    db = await boot()
+    admin = await makeUser('admin@test', 'staff')
+    encoder = await makeUser('encoder@test', 'encoder')
+    dispatcher = await makeUser('dispatcher@test', 'dispatcher')
+    driverUser = await makeUser('driver@test', 'driver')
+    await asOwner()
+    memberId = (await rpc<{ id: string }>(`insert into public.members (member_code, full_name, status) values ('M-001', 'Test Member', 'active') returning id`))[0].id
+    cats = await rpc<{ id: string; code: string }>(`select id, code from public.encoder_categories`)
+  }, 120_000)
+
+  afterAll(async () => {
+    await db?.close()
+  })
+
+  it('033 and 034 can be run again without errors or duplicate data', async () => {
+    await asOwner()
+    const before = (await rpc<{ n: string }>(`select count(*)::text n from public.encoder_categories`))[0].n
+    await db.exec(fs.readFileSync(path.join(MIGRATIONS, '033_encoder_user_type.sql'), 'utf8'))
+    await db.exec(fs.readFileSync(path.join(MIGRATIONS, '034_encoder_positions_qr.sql'), 'utf8'))
+    const after = (await rpc<{ n: string }>(`select count(*)::text n from public.encoder_categories`))[0].n
+    expect(after).toBe(before)
+  })
+
+  it('seeds every direct encoder category with a ledger account', async () => {
+    const missing = await rpc(`select code from public.encoder_categories where entry_mode = 'direct' and account_id is null`)
+    expect(missing).toHaveLength(0)
+    const counts = await rpc<{ kind: string; c: string }>(`select kind, count(*)::text c from public.encoder_categories group by kind`)
+    expect(counts.length).toBe(2)
+  })
+
+  it('the Operations Inbox function exists and runs for staff', async () => {
+    await as(admin)
+    await expect(rpc(`select * from public.operations_exceptions()`)).resolves.toBeDefined()
+    await expect(rpc(`select * from public.encoder_exceptions()`)).resolves.toBeDefined()
+  })
+
+  it('encoder posts a daily collection report once, even if submitted twice', async () => {
+    await as(encoder)
+    const req = uuid()
+    const payload = { kind: 'receipt', batch_date: '2026-01-05', client_request_id: req, lines: [
+      { category_id: cat('R-BUTAW'), amount: '1500.00' },
+      { category_id: cat('R-TIRE'), amount: '800.50' },
+      { category_id: cat('R-DISPATCH'), amount: '0' },
+    ] }
+    const first = (await rpc<{ r: { total: number; lines: number; reference: string } }>(`select public.post_encoder_batch($1::jsonb) r`, [json(payload)]))[0].r
+    expect(first.total).toBe(2300.5)
+    expect(first.lines).toBe(2)
+    const again = (await rpc<{ r: { idempotent?: boolean; reference: string } }>(`select public.post_encoder_batch($1::jsonb) r`, [json(payload)]))[0].r
+    expect(again.idempotent).toBe(true)
+    expect(again.reference).toBe(first.reference)
+    const n = (await rpc<{ n: string }>(`select count(*)::text n from public.encoder_batches where kind = 'receipt'`))[0].n
+    expect(n).toBe('1')
+  })
+
+  it('refuses module categories, wrong kind and future dates', async () => {
+    await as(encoder)
+    const base = { batch_date: '2026-01-05' }
+    await denied(`select public.post_encoder_batch($1::jsonb)`, [json({ ...base, kind: 'receipt', client_request_id: uuid(), lines: [{ category_id: cat('R-SAVINGS'), amount: '10' }] })])
+    await denied(`select public.post_encoder_batch($1::jsonb)`, [json({ ...base, kind: 'disbursement', client_request_id: uuid(), lines: [{ category_id: cat('R-BUTAW'), amount: '10' }] })])
+    await denied(`select public.post_encoder_batch($1::jsonb)`, [json({ kind: 'receipt', batch_date: '2999-01-01', client_request_id: uuid(), lines: [{ category_id: cat('R-BUTAW'), amount: '10' }] })])
+    await denied(`select public.post_encoder_batch($1::jsonb)`, [json({ ...base, kind: 'receipt', client_request_id: uuid(), lines: [{ category_id: cat('R-BUTAW'), amount: '-5' }] })])
+  })
+
+  it('posts disbursements and fund transfers, and the books stay balanced', async () => {
+    await as(encoder)
+    await rpc(`select public.post_encoder_batch($1::jsonb)`, [json({ kind: 'disbursement', batch_date: '2026-01-05', client_request_id: uuid(), lines: [
+      { category_id: cat('D-SALARIES'), amount: '500', remarks: 'Jan 1-15' },
+      { category_id: cat('D-RICE'), amount: '200' },
+    ] })])
+    await rpc(`select public.post_fund_transfer($1::jsonb)`, [json({ transfer_date: '2026-01-05', client_request_id: uuid(), from_fund: 'SALES', to_fund: 'BUTAW', amount: '100' })])
+    await denied(`select public.post_fund_transfer($1::jsonb)`, [json({ client_request_id: uuid(), from_fund: 'SALES', to_fund: 'SALES', amount: '100' })])
+    const [t] = await rpc<{ d: string; c: string }>(`select sum(debit)::text d, sum(credit)::text c from public.journal_lines`)
+    expect(t.d).toBe(t.c)
+  })
+
+  it('monthly report totals match what was encoded and ignore voided batches', async () => {
+    await as(encoder)
+    const rows = await rpc<{ code: string; month: number; amount: string }>(
+      `select c.code, m.month, m.amount from public.encoder_monthly_report(2026) m join public.encoder_categories c on c.id = m.category_id`,
+    )
+    const get = (code: string) => rows.find((r) => r.code === code)?.amount
+    expect(get('R-BUTAW')).toBe('1500.00')
+    expect(get('R-TIRE')).toBe('800.50')
+    expect(get('D-SALARIES')).toBe('500.00')
+
+    const batchId = (await rpc<{ id: string }>(`select id from public.encoder_batches where reference like 'DCR-%'`))[0].id
+    await rpc(`select public.void_encoder_batch($1, 'typo')`, [batchId])
+    const again = (await rpc<{ r: { idempotent?: boolean } }>(`select public.void_encoder_batch($1, 'typo') r`, [batchId]))[0].r
+    expect(again.idempotent).toBe(true)
+    const after = await rpc<{ code: string }>(
+      `select c.code from public.encoder_monthly_report(2026) m join public.encoder_categories c on c.id = m.category_id`,
+    )
+    expect(after.map((r) => r.code)).not.toContain('R-BUTAW')
+    const [t] = await rpc<{ d: string; c: string }>(`select sum(debit)::text d, sum(credit)::text c from public.journal_lines`)
+    expect(t.d).toBe(t.c)
+  })
+
+  it('encoders cannot reach admin-only functions or read the ledger', async () => {
+    await as(encoder)
+    await denied(`select * from public.encoder_exceptions()`)
+    await denied(`select public.verify_encoder_batches(array[$1::uuid])`, [uuid()])
+    await denied(`select public.assign_member_position($1::jsonb)`, [json({ member_id: memberId, position_code: 'BOD_CHAIR' })])
+    await denied(`select public.regenerate_driver_qr($1)`, [uuid()])
+    const lines = await rpc(`select 1 from public.journal_lines limit 1`)
+    expect(lines).toHaveLength(0)
+  })
+
+  it('member transactions: contribution is idempotent, withdrawals respect the member balance', async () => {
+    await as(encoder)
+    const savings = (await rpc<{ id: string }>(`select id from public.contribution_categories where code = 'savings'`))[0].id
+    const req = uuid()
+    const payload = { member_id: memberId, category_id: savings, amount: '2000', payment_method: 'fund:SAVINGS', client_request_id: req }
+    await rpc(`select public.record_contribution($1::jsonb)`, [json(payload)])
+    const dup = (await rpc<{ r: { idempotent?: boolean } }>(`select public.record_contribution($1::jsonb) r`, [json(payload)]))[0].r
+    expect(dup.idempotent).toBe(true)
+    const [c] = await rpc<{ n: string }>(`select count(*)::text n from public.contributions where member_id = $1`, [memberId])
+    expect(c.n).toBe('1')
+
+    await denied(`select public.record_member_withdrawal($1::jsonb)`, [json({ member_id: memberId, kind: 'savings', amount: '999999', client_request_id: uuid() })])
+    const wreq = uuid()
+    const w = { member_id: memberId, kind: 'savings', amount: '500', client_request_id: wreq }
+    await rpc(`select public.record_member_withdrawal($1::jsonb)`, [json(w)])
+    await rpc(`select public.record_member_withdrawal($1::jsonb)`, [json(w)])
+    // encoders cannot read the ledger, so check the member's savings balance as the administrator
+    await as(admin)
+    const [real] = await rpc<{ bal: string }>(
+      `select coalesce(sum(jl.credit - jl.debit), 0)::text bal from public.journal_lines jl join public.chart_of_accounts a on a.id = jl.account_id where a.code = '2110' and jl.member_id = $1`,
+      [memberId],
+    )
+    expect(real.bal).toBe('1500.00')
+  })
+
+  it('row level security: encoder reads members, others see no encoder books', async () => {
+    await as(encoder)
+    const members = await rpc(`select id from public.members`)
+    expect(members.length).toBeGreaterThan(0)
+    const batches = await rpc(`select id from public.encoder_batches`)
+    expect(batches.length).toBeGreaterThan(0)
+    await as(dispatcher)
+    expect(await rpc(`select id from public.encoder_batches`)).toHaveLength(0)
+    expect(await rpc(`select id from public.members`)).toHaveLength(0)
+    await as(driverUser)
+    expect(await rpc(`select id from public.encoder_categories`)).toHaveLength(0)
+  })
+
+  it('nobody can promote themselves by editing their own profile', async () => {
+    for (const who of [encoder, dispatcher, driverUser]) {
+      await as(who)
+      await denied(`update public.profiles set user_type = 'staff' where id = $1`, [who])
+      await denied(`update public.profiles set is_active = false where id = $1`, [who])
+      // ordinary profile edits still work
+      await rpc(`update public.profiles set full_name = 'Renamed' where id = $1`, [who])
+    }
+    await as(admin)
+    await rpc(`update public.profiles set user_type = 'encoder' where id = $1`, [encoder])
+  })
+
+  it('administrator verifies encoder entries and sees them in the inbox first', async () => {
+    await as(admin)
+    const pending = await rpc<{ kind: string }>(`select kind from public.encoder_exceptions()`)
+    expect(pending.some((r) => r.kind === 'encoder_batch_unverified')).toBe(true)
+    const [v] = await rpc<{ n: number }>(`select public.verify_encoder_batches(array(select id from public.encoder_batches where status = 'posted')) n`)
+    expect(v.n).toBeGreaterThan(0)
+    const left = await rpc<{ kind: string }>(`select kind from public.encoder_exceptions() where kind = 'encoder_batch_unverified'`)
+    expect(left).toHaveLength(0)
+  })
+
+  it('positions: one chairperson at a time, members only', async () => {
+    await as(admin)
+    await rpc(`select public.assign_member_position($1::jsonb)`, [json({ member_id: memberId, position_code: 'BOD_CHAIR' })])
+    await denied(`select public.assign_member_position($1::jsonb)`, [json({ member_id: memberId, position_code: 'BOD_CHAIR' })])
+    const other = (await rpc<{ id: string }>(`insert into public.members (member_code, full_name, status) values ('M-002', 'Second', 'active') returning id`))[0].id
+    await denied(`select public.assign_member_position($1::jsonb)`, [json({ member_id: other, position_code: 'BOD_CHAIR' })])
+    const posId = (await rpc<{ id: string }>(`select id from public.member_positions where ended_on is null`))[0].id
+    await rpc(`select public.end_member_position($1)`, [posId])
+    await rpc(`select public.assign_member_position($1::jsonb)`, [json({ member_id: other, position_code: 'BOD_CHAIR' })])
+    // a term past its planned end date frees the seat on its own
+    await rpc(`select public.assign_member_position($1::jsonb)`, [json({ member_id: memberId, position_code: 'BOD_TREASURER', term_start: '2019-01-01', term_end: '2020-01-01' })])
+    await rpc(`select public.assign_member_position($1::jsonb)`, [json({ member_id: other, position_code: 'BOD_TREASURER' })])
+  })
+
+  it('driver QR: permanent code, dispatcher scan resolves the trip, regeneration kills the old paper', async () => {
+    await asOwner()
+    const driverId = (await rpc<{ id: string }>(`insert into public.drivers (full_name, license_number, user_id) values ('Juan Driver', 'N01-23', $1) returning id`, [driverUser]))[0].id
+    const vehicleId = (await rpc<{ id: string }>(`insert into public.vehicles (plate_number) values ('ABC123') returning id`))[0].id
+    await rpc(`insert into public.dispatches (dispatch_number, vehicle_id, driver_id, scheduled_departure) values ('D-1', $1, $2, now())`, [vehicleId, driverId])
+
+    await as(encoder)
+    const list = await rpc<{ qr_code: string }>(`select qr_code from public.list_driver_qr()`)
+    expect(list.every((r) => r.qr_code.length === 64)).toBe(true)
+
+    await as(driverUser)
+    const mine = (await rpc<{ r: { qr_code: string } }>(`select public.get_driver_qr() r`))[0].r
+    await denied(`select * from public.list_driver_qr()`)
+
+    await as(encoder)
+    await denied(`select public.scan_driver_qr($1)`, [mine.qr_code])
+
+    await as(dispatcher)
+    const scan = (await rpc<{ r: { driver_name: string; vehicle_plate: string; passenger_count: number } }>(`select public.scan_driver_qr($1) r`, [mine.qr_code]))[0].r
+    expect(scan.driver_name).toBe('Juan Driver')
+    expect(scan.vehicle_plate).toBe('ABC123')
+    expect(scan.passenger_count).toBe(1)
+    await denied(`select public.scan_driver_qr('not-a-real-code')`)
+
+    await as(admin)
+    await rpc(`select public.regenerate_driver_qr($1)`, [driverId])
+    await as(dispatcher)
+    await denied(`select public.scan_driver_qr($1)`, [mine.qr_code])
+  })
+})

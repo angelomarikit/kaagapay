@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Network } from 'lucide-react'
+import { CheckCircle2, Network } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { supabase } from '@/lib/supabase'
@@ -8,6 +10,18 @@ type Account = { id: string; code: string; name: string }
 type EventRow = { event_key: string; account_id: string; description: string | null }
 type CategoryRow = { category: string; label: string; account_id: string }
 type ContribRow = { id: string; code: string; name: string; gl_account_id: string | null }
+type FundRow = { code: string; name: string; cash_account_id: string; sort_order: number }
+type EncoderCatRow = {
+  id: string
+  kind: 'receipt' | 'disbursement'
+  code: string
+  name: string
+  section: string
+  fund_code: string
+  account_id: string | null
+  entry_mode: 'direct' | 'module'
+  confirmed: boolean
+}
 
 function AccountSelect({
   value,
@@ -100,7 +114,54 @@ export function AccountMapPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['contribution-categories-map'] }),
   })
 
-  const err = (setEvent.error ?? setCategory.error ?? setContrib.error ?? events.error) as Error | null
+  const funds = useQuery({
+    queryKey: ['cash-funds-map'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('cash_funds').select('code, name, cash_account_id, sort_order').order('sort_order')
+      if (error) throw error
+      return data as FundRow[]
+    },
+  })
+
+  const encoderCats = useQuery({
+    queryKey: ['encoder-categories-map'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('encoder_categories')
+        .select('id, kind, code, name, section, fund_code, account_id, entry_mode, confirmed')
+        .eq('entry_mode', 'direct')
+        .order('kind', { ascending: false })
+        .order('sort_order')
+      if (error) throw error
+      return data as EncoderCatRow[]
+    },
+  })
+
+  const setFund = useMutation({
+    mutationFn: async ({ code, accountId }: { code: string; accountId: string }) => {
+      const { error } = await supabase.from('cash_funds').update({ cash_account_id: accountId }).eq('code', code)
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['cash-funds-map'] }),
+  })
+
+  const setEncoderCat = useMutation({
+    mutationFn: async ({ ids, accountId }: { ids: string[]; accountId?: string }) => {
+      const patch: { confirmed: boolean; account_id?: string } = { confirmed: true }
+      if (accountId) patch.account_id = accountId
+      const { error } = await supabase.from('encoder_categories').update(patch).in('id', ids)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['encoder-categories-map'] })
+      void qc.invalidateQueries({ queryKey: ['encoder-categories'] })
+      void qc.invalidateQueries({ queryKey: ['ops-exceptions'] })
+    },
+  })
+
+  const unconfirmed = (encoderCats.data ?? []).filter((c) => !c.confirmed)
+
+  const err = (setEvent.error ?? setCategory.error ?? setContrib.error ?? events.error ?? setFund.error ?? setEncoderCat.error) as Error | null
 
   return (
     <div className="space-y-6">
@@ -166,6 +227,68 @@ export function AccountMapPage() {
                 disabled={setContrib.isPending}
                 onChange={(id) => id && setContrib.mutate({ id: c.id, accountId: id })}
               />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Cash funds (the encoder&apos;s pockets)</CardTitle>
+          <p className="text-xs text-slate-500">Each fund is a cash or bank account in the ledger. Money the encoder records in a fund lands in this account.</p>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {(funds.data ?? []).map((f) => (
+            <div key={f.code} className="grid items-center gap-2 sm:grid-cols-[1fr_2fr]">
+              <p className="text-sm font-medium">{f.name}</p>
+              <AccountSelect
+                value={f.cash_account_id}
+                accounts={accounts}
+                disabled={setFund.isPending}
+                onChange={(id) => id && setFund.mutate({ code: f.code, accountId: id })}
+              />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-base">Encoder categories</CardTitle>
+            <p className="text-xs text-slate-500">
+              The lines on the Daily Collection Report and Cash Disbursement. Each posts to the account chosen here. Lines marked
+              &quot;to confirm&quot; are my best reading of the workbook: check them once and confirm.
+            </p>
+          </div>
+          {unconfirmed.length > 0 ? (
+            <Button size="sm" disabled={setEncoderCat.isPending} onClick={() => setEncoderCat.mutate({ ids: unconfirmed.map((c) => c.id) })}>
+              <CheckCircle2 className="mr-1 h-4 w-4" />
+              Confirm all ({unconfirmed.length})
+            </Button>
+          ) : null}
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {(encoderCats.data ?? []).map((c) => (
+            <div key={c.id} className="grid items-center gap-2 sm:grid-cols-[1fr_2fr_auto]">
+              <div>
+                <p className="text-sm font-medium">{c.name}</p>
+                <p className="text-xs text-slate-500">
+                  {c.kind === 'receipt' ? 'Collection' : 'Disbursement'} · {c.fund_code} · {c.section}
+                </p>
+              </div>
+              <AccountSelect
+                value={c.account_id}
+                accounts={accounts}
+                disabled={setEncoderCat.isPending}
+                onChange={(id) => id && setEncoderCat.mutate({ ids: [c.id], accountId: id })}
+              />
+              {c.confirmed ? (
+                <Badge variant="success">Confirmed</Badge>
+              ) : (
+                <Button size="sm" variant="outline" disabled={setEncoderCat.isPending} onClick={() => setEncoderCat.mutate({ ids: [c.id] })}>
+                  To confirm
+                </Button>
+              )}
             </div>
           ))}
         </CardContent>

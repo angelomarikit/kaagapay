@@ -11,6 +11,7 @@ import {
   RequireAuth,
   RequireDispatcherRole,
   RequireDriverRole,
+  RequireEncoderRole,
   RequireMemberRole,
   RequireStaffRole,
 } from '@/features/auth/ProtectedRoute'
@@ -55,6 +56,15 @@ import { PeriodClosePage } from '@/features/operations/PeriodClosePage'
 import { SurplusDistributionPage } from '@/features/operations/SurplusDistributionPage'
 import { OpeningBalancesPage } from '@/features/operations/OpeningBalancesPage'
 import { AccountMapPage } from '@/features/operations/AccountMapPage'
+import { EncoderLayout } from '@/layouts/EncoderLayout'
+import { EncoderHomePage } from '@/features/encoder/EncoderHomePage'
+import { EncodingSheetPage } from '@/features/encoder/EncodingSheetPage'
+import { MemberTransactionsPage } from '@/features/encoder/MemberTransactionsPage'
+import { FundTransferPage } from '@/features/encoder/FundTransferPage'
+import { DriverQrPrintPage } from '@/features/encoder/DriverQrPrintPage'
+import { CollectionsReportPage } from '@/features/encoder/CollectionsReportPage'
+import { EntriesPage } from '@/features/encoder/EntriesPage'
+import { PositionsPage } from '@/features/membership/PositionsPage'
 
 function AdminShell({ children }: { children: ReactNode }) {
   return <AdminLayout>{children}</AdminLayout>
@@ -81,6 +91,24 @@ export const router = createBrowserRouter([
           {
             element: <OperationsLayout title="Driver boarding QR" homeHref="/driver" />,
             children: [{ path: '/driver', element: <DriverQrPage /> }],
+          },
+        ],
+      },
+      {
+        element: <RequireEncoderRole />,
+        children: [
+          {
+            element: <EncoderLayout />,
+            children: [
+              { path: '/encoder', element: <EncoderHomePage /> },
+              { path: '/encoder/collection', element: <EncodingSheetPage kind="receipt" /> },
+              { path: '/encoder/disbursement', element: <EncodingSheetPage kind="disbursement" /> },
+              { path: '/encoder/members', element: <MemberTransactionsPage /> },
+              { path: '/encoder/transfer', element: <FundTransferPage /> },
+              { path: '/encoder/driver-qr', element: <DriverQrPrintPage /> },
+              { path: '/encoder/report', element: <CollectionsReportPage /> },
+              { path: '/encoder/entries', element: <EntriesPage /> },
+            ],
           },
         ],
       },
@@ -129,6 +157,10 @@ export const router = createBrowserRouter([
           { path: '/admin/operations/surplus-distribution', element: <AdminShell><SurplusDistributionPage /></AdminShell> },
           { path: '/admin/operations/opening-balances', element: <AdminShell><OpeningBalancesPage /></AdminShell> },
           { path: '/admin/operations/account-map', element: <AdminShell><AccountMapPage /></AdminShell> },
+          { path: '/admin/operations/encoder-entries', element: <AdminShell><EntriesPage adminMode /></AdminShell> },
+          { path: '/admin/operations/collections-report', element: <AdminShell><CollectionsReportPage /></AdminShell> },
+          { path: '/admin/membership/positions', element: <AdminShell><PositionsPage /></AdminShell> },
+          { path: '/admin/fleet/driver-qr', element: <AdminShell><DriverQrPrintPage /></AdminShell> },
           { path: '/admin/payroll', element: <AdminShell><PayrollPage /></AdminShell> },
           { path: '/admin/inventory', element: <AdminShell><InventoryPage /></AdminShell> },
           { path: '/admin/documents', element: <AdminShell><DocumentsPage /></AdminShell> },

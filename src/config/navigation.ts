@@ -35,6 +35,7 @@ export const adminNavigation: NavItem[] = [
       { title: 'Membership Applications', href: '/admin/membership/applications' },
       { title: 'Contributions', href: '/admin/membership/contributions' },
       { title: 'Membership Status', href: '/admin/membership/status' },
+      { title: 'Officers & Positions', href: '/admin/membership/positions' },
     ],
   },
   {
@@ -43,6 +44,7 @@ export const adminNavigation: NavItem[] = [
     children: [
       { title: 'Fleet Management', href: '/admin/fleet/vehicles' },
       { title: 'Drivers', href: '/admin/fleet/drivers' },
+      { title: 'Driver QR Codes', href: '/admin/fleet/driver-qr' },
       { title: 'Dispatch & Trips', href: '/admin/fleet/dispatch' },
       { title: 'Maintenance', href: '/admin/fleet/maintenance' },
       { title: 'Fuel & Expense', href: '/admin/fleet/fuel-expense' },
@@ -79,6 +81,8 @@ export const adminNavigation: NavItem[] = [
     icon: ClipboardCheck,
     children: [
       { title: 'Operations Inbox', href: '/admin/operations' },
+      { title: 'Encoder Entries', href: '/admin/operations/encoder-entries' },
+      { title: 'Collections & Disbursements', href: '/admin/operations/collections-report' },
       {
         title: 'Financial Statements',
         children: [

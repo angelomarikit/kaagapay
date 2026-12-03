@@ -723,6 +723,7 @@ export function UserManagementPanel({ embedded = false }: { embedded?: boolean }
                       <option value="member">member</option>
                       <option value="driver">driver</option>
                       <option value="dispatcher">dispatcher</option>
+                      <option value="encoder">encoder</option>
                       <option value="pending">pending</option>
                     </select>
                   </td>
@@ -744,7 +745,7 @@ export function UserManagementPanel({ embedded = false }: { embedded?: boolean }
   if (embedded) return table
 
   return (
-    <SettingsSectionLayout title="User Management" description="Set account type (driver / dispatcher / staff), activate logins, then link drivers under Fleet → Drivers.">
+    <SettingsSectionLayout title="User Management" description="Set account type (driver / dispatcher / encoder / staff), activate logins, then link drivers under Fleet → Drivers.">
       {table}
     </SettingsSectionLayout>
   )
@@ -976,6 +977,21 @@ export function LoanServiceFeePanel() {
       description="Service fee deducted from loan proceeds at approval, as a percent of the requested principal."
       defaults={{ percent: '0' }}
       fields={[{ key: 'percent', label: 'Service fee %', type: 'number' }]}
+    />
+  )
+}
+
+export function LoanDeductionsPanel() {
+  return (
+    <JsonSettingForm
+      settingKey="loan_deductions"
+      title="Loan Release Deductions"
+      description="Taken from the loan proceeds when a loan is approved, as a percent of the principal. The paid-up amount is added to the member's capital share and the savings amount to their savings, so the money stays the member's. Set 0 to turn a deduction off."
+      defaults={{ paid_up_percent: '0', savings_percent: '0' }}
+      fields={[
+        { key: 'paid_up_percent', label: 'Paid-up capital share %', type: 'number' },
+        { key: 'savings_percent', label: 'Savings %', type: 'number' },
+      ]}
     />
   )
 }

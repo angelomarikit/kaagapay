@@ -8,9 +8,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-surface">
-      <AdminSidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
+      <div className="contents print:hidden">
+        <AdminSidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <AdminHeader onMenuClick={() => setMobileOpen(true)} />
+        <div className="contents print:hidden">
+          <AdminHeader onMenuClick={() => setMobileOpen(true)} />
+        </div>
         {!isSupabaseConfigured ? (
           <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
             Configure <code className="rounded bg-amber-100 px-1">VITE_SUPABASE_URL</code> and{' '}

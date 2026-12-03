@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import QRCode from 'qrcode'
-import { Bus, QrCode, RefreshCw } from 'lucide-react'
+import { Bus, Printer, QrCode, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -9,6 +9,7 @@ import { encodeBoardingQrString } from '@/lib/dispatchQr'
 import { relationOne } from '@/lib/supabaseRelation'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { DriverQrSheet, type DriverQrInfo } from '@/features/encoder/DriverQrSheet'
 
 type DriverDispatch = {
   id: string
@@ -36,6 +37,16 @@ export function DriverQrPage() {
       return data as { id: string; full_name: string } | null
     },
     enabled: Boolean(profile?.id),
+  })
+
+  const { data: permanentQr, error: permanentQrError } = useQuery({
+    queryKey: ['my-driver-qr', profile?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_driver_qr')
+      if (error) throw error
+      return data as DriverQrInfo
+    },
+    enabled: Boolean(driverId?.id),
   })
 
   const { data: dispatches = [], refetch: refetchDispatches } = useQuery({
@@ -134,11 +145,34 @@ export function DriverQrPage() {
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
+      <div className="text-center print:hidden">
         <p className="text-sm text-slate-500">Signed in as driver</p>
         <p className="text-lg font-semibold text-navy">{driverId.full_name}</p>
       </div>
 
+      <section className="space-y-3">
+        <h2 className="text-center text-sm font-semibold text-navy print:hidden">My trip QR</h2>
+        <p className="text-center text-xs text-slate-500 print:hidden">
+          This QR is yours alone and never changes. The dispatcher scans it to log your trip. You can print it on A4.
+        </p>
+        {permanentQr ? (
+          <>
+            <DriverQrSheet driver={permanentQr} lastOnPage />
+            <div className="flex justify-center print:hidden">
+              <Button type="button" variant="outline" onClick={() => window.print()}>
+                <Printer className="mr-2 h-4 w-4" />
+                Print my QR
+              </Button>
+            </div>
+          </>
+        ) : permanentQrError ? (
+          <p className="text-center text-sm text-red-600 print:hidden">{(permanentQrError as Error).message}</p>
+        ) : (
+          <p className="text-center text-sm text-slate-500 print:hidden">Loading your QR…</p>
+        )}
+      </section>
+
+      <div className="space-y-6 print:hidden">
       {!activeDispatch ? (
         <Card>
           <CardContent className="p-6 text-sm text-slate-600">
@@ -195,6 +229,7 @@ export function DriverQrPage() {
           </Card>
         </>
       )}
+      </div>
     </div>
   )
 }

@@ -1,0 +1,30 @@
+-- KAAGAPAY: which of migrations 029-034 are really in this database?
+-- Paste this whole file into the Supabase SQL Editor and run it. It only reads; it changes nothing.
+-- Every row with present = false belongs to a migration that has NOT been applied (or failed part-way).
+-- Run the lowest-numbered migration that shows false first, then the ones after it, in order.
+-- 033 must be run alone, before 034.
+
+with checks (migration, object, present) as (
+  values
+    ('029', 'table gl_account_map',            to_regclass('public.gl_account_map') is not null),
+    ('029', 'table expense_category_map',      to_regclass('public.expense_category_map') is not null),
+    ('029', 'function gl_account',             exists (select 1 from pg_proc where proname = 'gl_account' and pronamespace = 'public'::regnamespace)),
+    ('030', 'function post_ledger_entry',      exists (select 1 from pg_proc where proname = 'post_ledger_entry' and pronamespace = 'public'::regnamespace)),
+    ('030', 'function record_contribution',    exists (select 1 from pg_proc where proname = 'record_contribution' and pronamespace = 'public'::regnamespace)),
+    ('031', 'function fs_account_balances',    exists (select 1 from pg_proc where proname = 'fs_account_balances' and pronamespace = 'public'::regnamespace)),
+    ('031', 'function trial_balance',          exists (select 1 from pg_proc where proname = 'trial_balance' and pronamespace = 'public'::regnamespace)),
+    ('032', 'table fiscal_periods',            to_regclass('public.fiscal_periods') is not null),
+    ('032', 'function operations_exceptions',  to_regprocedure('public.operations_exceptions()') is not null),
+    ('033', 'user_type value encoder',         exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid where t.typname = 'user_type' and e.enumlabel = 'encoder')),
+    ('034', 'table encoder_batches',           to_regclass('public.encoder_batches') is not null),
+    ('034', 'function post_encoder_batch',     exists (select 1 from pg_proc where proname = 'post_encoder_batch' and pronamespace = 'public'::regnamespace)),
+    ('034', 'function scan_driver_qr',         exists (select 1 from pg_proc where proname = 'scan_driver_qr' and pronamespace = 'public'::regnamespace)),
+    ('034', 'table member_positions',          to_regclass('public.member_positions') is not null)
+)
+select migration, object, present
+from checks
+order by migration, object;
+
+-- If everything above is true but the app still says "Could not find the function ... in the schema cache",
+-- the API only needs to refresh its list of functions:
+notify pgrst, 'reload schema';

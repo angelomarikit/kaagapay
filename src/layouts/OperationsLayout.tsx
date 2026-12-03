@@ -10,7 +10,7 @@ export function OperationsLayout({ title, homeHref }: { title: string; homeHref:
 
   return (
     <div className="min-h-screen bg-slate-100">
-      <header className="border-b border-slate-200 bg-navy text-white">
+      <header className="border-b border-slate-200 bg-navy text-white print:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-4 px-4 py-3">
           <Link to={homeHref} className="flex items-center gap-3">
             <BrandLogo variant="mark" size="sm" className="brightness-0 invert" />
@@ -33,7 +33,7 @@ export function OperationsLayout({ title, homeHref }: { title: string; homeHref:
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-lg px-4 py-6">
+      <main className="mx-auto max-w-lg px-4 py-6 print:max-w-none print:p-0">
         <Outlet />
       </main>
     </div>

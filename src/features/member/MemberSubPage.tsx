@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { buildMemberStatementCsv, downloadTextFile, memberStatementFilename } from '@/lib/download'
 import { supabase } from '@/lib/supabase'
+import { MemberPositionsCard } from './MemberPositionsCard'
 import { MemberBalancesCard, MemberLedgerTable, useMemberBalances, useMemberLedger } from './MemberLedgerCard'
 
 const titles: Record<string, string> = {
@@ -230,6 +231,7 @@ export function MemberSubPage() {
                 <dd>{(member as { status?: string })?.status ?? '—'}</dd>
               </div>
             </dl>
+            {section === 'account' ? <MemberPositionsCard memberId={memberId} /> : null}
             {section === 'settings' ? (
               <form
                 className="max-w-md space-y-3"

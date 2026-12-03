@@ -80,6 +80,8 @@ export function LoginPage() {
         navigate('/driver', { replace: true })
       } else if (userType === 'dispatcher') {
         navigate('/dispatcher', { replace: true })
+      } else if (userType === 'encoder') {
+        navigate('/encoder', { replace: true })
       } else {
         navigate('/admin', { replace: true })
       }

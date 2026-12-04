@@ -13,12 +13,14 @@ import { DashboardDateRangePicker } from '@/components/shared/DashboardDateRange
 import { dateRangeToBounds, defaultDashboardDateRange, type DashboardDateRange } from '@/lib/dashboardRange'
 import { formatPeso } from '@/lib/money'
 import { supabase } from '@/lib/supabase'
+import { useMemberBalances } from './MemberLedgerCard'
 
 export function MemberDashboard() {
   const [dateRange, setDateRange] = useState<DashboardDateRange>(() => defaultDashboardDateRange())
   const bounds = dateRangeToBounds(dateRange)
   const { profile } = useAuth()
   const memberId = profile?.member_id
+  const { data: ledgerBalances } = useMemberBalances(memberId, !!memberId)
 
   const { data: summary } = useQuery({
     queryKey: ['member-summary', memberId],
@@ -97,8 +99,12 @@ export function MemberDashboard() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Share capital"
-          value={formatPeso(summary?.share ?? 0)}
-          hint="All time"
+          value={formatPeso(
+            ledgerBalances
+              ? (ledgerBalances.find((b) => b.note_key === 'paid_up_share_capital')?.balance ?? 0)
+              : (summary?.share ?? 0),
+          )}
+          hint="Ledger balance"
           icon={Wallet}
           iconClassName="bg-blue-50 text-brand-blue"
         />

@@ -1,39 +1,44 @@
 import { BarChart3 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { KpiCard } from '@/components/shared/KpiCard'
 import { PageHeader } from '@/components/shared/PageHeader'
+import { currentYear, fetchBalances, yearRange } from '@/features/operations/statementShared'
 import { formatPeso } from '@/lib/money'
+import { buildOperations } from '@/lib/statements'
 import { supabase } from '@/lib/supabase'
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 export function ReportsPage() {
-  const [reportType, setReportType] = useState('Income Statement')
+  const year = currentYear()
 
   const { data: stats } = useQuery({
-    queryKey: ['reports-overview'],
+    queryKey: ['reports-overview', year],
     queryFn: async () => {
+      const { from, to } = yearRange(year)
       const [
+        balances,
         { count: members },
         { data: collections },
         { data: fuel },
         { data: opex },
         { data: loans },
-        { data: contrib },
       ] = await Promise.all([
+        fetchBalances(from, to),
         supabase.from('members').select('*', { count: 'exact', head: true }),
         supabase.from('collection_transactions').select('total_amount, collected_at').eq('verification_status', 'confirmed'),
         supabase.from('fuel_transactions').select('total_cost, transaction_date'),
         supabase.from('operating_expenses').select('amount, expense_date'),
-        supabase.from('loans').select('outstanding_principal, status').eq('status', 'active'),
-        supabase.from('contributions').select('amount, contributed_at'),
+        supabase.from('loans').select('outstanding_principal, status').in('status', ['active', 'delinquent']),
       ])
+
+      // Revenue, expenses, and net surplus always come from the general ledger (never mixing share capital/savings into income).
+      const ops = buildOperations(balances)
       const sum = (rows: { total_amount?: string; amount?: string; total_cost?: string }[], key: 'total_amount' | 'amount' | 'total_cost') =>
         (rows ?? []).reduce((s, r) => s + Number(r[key] ?? 0), 0)
-      const income = sum(collections ?? [], 'total_amount') + sum(contrib ?? [], 'amount')
-      const expense = sum(fuel ?? [], 'total_cost') + sum(opex ?? [], 'amount')
       const loanBal = (loans ?? []).reduce((s, r) => s + Number((r as { outstanding_principal: string }).outstanding_principal), 0)
 
       const monthly = new Map<string, { income: number; expense: number }>()
@@ -45,9 +50,6 @@ export function ReportsPage() {
       }
       for (const c of collections ?? []) {
         touch((c as { collected_at: string }).collected_at, 'income', Number((c as { total_amount: string }).total_amount))
-      }
-      for (const c of contrib ?? []) {
-        touch((c as { contributed_at: string }).contributed_at, 'income', Number((c as { amount: string }).amount))
       }
       for (const f of fuel ?? []) {
         touch((f as { transaction_date: string }).transaction_date, 'expense', Number((f as { total_cost: string }).total_cost))
@@ -66,23 +68,23 @@ export function ReportsPage() {
 
       return {
         totalMembers: members ?? 0,
-        income,
-        expense,
-        surplus: income - expense,
+        income: ops.totalRevenue,
+        expense: ops.totalExpenses,
+        surplus: ops.netSurplus,
         loanBal,
         trend,
         fuelTotal: sum(fuel ?? [], 'total_cost'),
-        maintenanceHint: sum(opex ?? [], 'amount'),
+        opexTotal: sum(opex ?? [], 'amount'),
       }
     },
   })
 
   const expenseBreakdown = useMemo(() => {
     if (!stats) return []
-    const total = stats.fuelTotal + stats.maintenanceHint || 1
+    const total = stats.fuelTotal + stats.opexTotal || 1
     return [
       { name: 'Fuel', value: Math.round((stats.fuelTotal / total) * 100), color: '#1565c0' },
-      { name: 'Operating', value: Math.round((stats.maintenanceHint / total) * 100), color: '#e53935' },
+      { name: 'Operating', value: Math.round((stats.opexTotal / total) * 100), color: '#e53935' },
     ].filter((x) => x.value > 0)
   }, [stats])
 
@@ -90,38 +92,47 @@ export function ReportsPage() {
     <div>
       <PageHeader
         title="Reports & Analytics"
-        description="Live cooperative metrics from Supabase — no sample data."
+        description={`Live ${year} cooperative figures computed directly from the general ledger.`}
         icon={<BarChart3 className="h-7 w-7" />}
+        actions={
+          <Button variant="outline" onClick={() => window.print()}>
+            Print / save PDF
+          </Button>
+        }
       />
       <div className="mb-6 grid gap-4 md:grid-cols-5">
-        <KpiCard label="Total income" value={formatPeso(stats?.income ?? 0)} icon={BarChart3} />
-        <KpiCard label="Total expenses" value={formatPeso(stats?.expense ?? 0)} icon={BarChart3} />
-        <KpiCard label="Net surplus" value={formatPeso(stats?.surplus ?? 0)} icon={BarChart3} iconClassName="bg-green-50 text-green-700" />
+        <KpiCard label="Total revenue (YTD)" value={formatPeso(stats?.income ?? 0)} icon={BarChart3} />
+        <KpiCard label="Total expenses (YTD)" value={formatPeso(stats?.expense ?? 0)} icon={BarChart3} />
+        <KpiCard label="Net surplus (YTD)" value={formatPeso(stats?.surplus ?? 0)} icon={BarChart3} iconClassName="bg-green-50 text-green-700" />
         <KpiCard label="Total members" value={String(stats?.totalMembers ?? '—')} icon={BarChart3} />
         <KpiCard label="Outstanding loans" value={formatPeso(stats?.loanBal ?? 0)} icon={BarChart3} />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Select report</CardTitle>
+            <CardTitle>Official cooperative reports</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <select className="h-10 w-full rounded-md border px-2 text-sm" value={reportType} onChange={(e) => setReportType(e.target.value)}>
-              <option>Income Statement</option>
-              <option>Operational Summary</option>
-              <option>Loan Portfolio</option>
-            </select>
-            <p className="text-xs text-slate-500">
-              Showing live <strong>{reportType}</strong> figures from collections, contributions, fuel, and expenses.
-            </p>
-            <Button className="w-full" variant="outline" onClick={() => window.print()}>
-              Print / save PDF
-            </Button>
+          <CardContent className="grid gap-2 text-sm">
+            <Link className="rounded-md border px-3 py-2 font-medium text-navy hover:bg-slate-50" to="/admin/operations/statements/financial-condition">
+              Statement of Financial Condition
+            </Link>
+            <Link className="rounded-md border px-3 py-2 font-medium text-navy hover:bg-slate-50" to="/admin/operations/statements/operations">
+              Statement of Operations
+            </Link>
+            <Link className="rounded-md border px-3 py-2 font-medium text-navy hover:bg-slate-50" to="/admin/operations/statements/cash-flows">
+              Statement of Cash Flows
+            </Link>
+            <Link className="rounded-md border px-3 py-2 font-medium text-navy hover:bg-slate-50" to="/admin/operations/statements/changes-in-equity">
+              Statement of Changes in Equity
+            </Link>
+            <Link className="rounded-md border px-3 py-2 font-medium text-navy hover:bg-slate-50" to="/admin/operations/collections-report">
+              Monthly Collections &amp; Disbursements
+            </Link>
           </CardContent>
         </Card>
         <Card className="lg:col-span-1">
           <CardHeader>
-            <CardTitle>Income vs expenses (6 mo)</CardTitle>
+            <CardTitle>POS collections vs fleet/opex (6 mo)</CardTitle>
           </CardHeader>
           <CardContent className="h-64">
             {(stats?.trend.length ?? 0) > 0 ? (
@@ -130,7 +141,7 @@ export function ReportsPage() {
                   <XAxis dataKey="month" />
                   <YAxis />
                   <Tooltip formatter={(v) => formatPeso(Number(v))} />
-                  <Bar dataKey="income" fill="#43a047" name="Income" />
+                  <Bar dataKey="income" fill="#43a047" name="Collections" />
                   <Bar dataKey="expense" fill="#e53935" name="Expenses" />
                 </BarChart>
               </ResponsiveContainer>
@@ -141,7 +152,7 @@ export function ReportsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Expense mix</CardTitle>
+            <CardTitle>Fleet &amp; operating expense mix</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {expenseBreakdown.length ? (

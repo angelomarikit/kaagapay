@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { Download, Wallet } from 'lucide-react'
@@ -339,6 +339,11 @@ export function LoanSubPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['loan-applications'] }),
   })
 
+  const repayRequestId = useRef(crypto.randomUUID())
+  useEffect(() => {
+    repayRequestId.current = crypto.randomUUID()
+  }, [repayLoanId, repayAmount, repayMethod])
+
   const recordRepayment = useMutation({
     mutationFn: async () => {
       const amt = Number(repayAmount)
@@ -347,13 +352,14 @@ export function LoanSubPage() {
         payload: {
           loan_id: repayLoanId,
           amount: amt.toFixed(2),
-          client_request_id: crypto.randomUUID(),
+          client_request_id: repayRequestId.current,
           payment_method: repayMethod,
         },
       })
       if (error) throw error
     },
     onSuccess: () => {
+      repayRequestId.current = crypto.randomUUID()
       setRepayAmount('')
       qc.invalidateQueries({ queryKey: ['loan-repayments'] })
       qc.invalidateQueries({ queryKey: ['loans'] })

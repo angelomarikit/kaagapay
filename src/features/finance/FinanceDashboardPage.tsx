@@ -10,10 +10,12 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatPeso } from '@/lib/money'
+import { buildFinancialCondition, buildOperations } from '@/lib/statements'
+import { currentYear, fetchBalances, yearRange } from '@/features/operations/statementShared'
 import { supabase } from '@/lib/supabase'
 
 type CoaRow = { id: string; account_type: string }
-type EntryRow = { id: string; entry_date: string }
+type EntryRow = { id: string; entry_date: string; source_type: string | null }
 type LineRow = { journal_entry_id: string; account_id: string; debit: string; credit: string }
 
 function monthKey(d: string) {
@@ -38,67 +40,53 @@ export function FinanceDashboardPage() {
   const { data: financeStats } = useQuery({
     queryKey: ['finance-dashboard-stats'],
     queryFn: async () => {
-      const [{ data: coa, error: coaErr }, { data: entries, error: entErr }] = await Promise.all([
-        supabase.from('chart_of_accounts').select('id, account_type'),
-        supabase.from('journal_entries').select('id, entry_date').eq('status', 'posted'),
+      const now = new Date()
+      const { from: yearFrom, to: yearTo } = yearRange(currentYear())
+      const mtdFrom = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+      const mtdTo = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`
+      const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString().slice(0, 10)
+
+      const [yearBalances, mtdBalances, { data: coa, error: coaErr }, { data: entries, error: entErr }] = await Promise.all([
+        fetchBalances(yearFrom, yearTo),
+        fetchBalances(mtdFrom, mtdTo),
+        supabase.from('chart_of_accounts').select('id, account_type').in('account_type', ['income', 'expense']),
+        supabase
+          .from('journal_entries')
+          .select('id, entry_date, source_type')
+          .eq('status', 'posted')
+          .gte('entry_date', sixMonthsAgo),
       ])
       if (coaErr) throw coaErr
       if (entErr) throw entErr
 
+      // Statement-grade totals from Postgres aggregation (scales to any ledger size and matches the official statements)
+      const sfc = buildFinancialCondition(yearBalances)
+      const mtdOps = buildOperations(mtdBalances)
+
       const typeById = new Map((coa as CoaRow[]).map((a) => [a.id, a.account_type]))
-      const entryDates = new Map((entries as EntryRow[]).map((e) => [e.id, e.entry_date]))
+      // Exclude year-end closing & distribution entries from operating monthly trends (FINANCIAL_EXPERT.md Section 5)
+      const operatingEntries = (entries as EntryRow[]).filter(
+        (e) => e.source_type !== 'closing' && e.source_type !== 'distribution',
+      )
+      const entryDates = new Map(operatingEntries.map((e) => [e.id, e.entry_date]))
       const entryIds = [...entryDates.keys()]
 
-      if (!entryIds.length) {
-        return {
-          hasJournals: false,
-          assets: 0,
-          liabilities: 0,
-          equity: 0,
-          incomeMtd: 0,
-          expenseMtd: 0,
-          trend: [] as { month: string; income: number; expense: number }[],
-        }
-      }
-
-      const { data: lines, error: lineErr } = await supabase
-        .from('journal_lines')
-        .select('journal_entry_id, account_id, debit, credit')
-        .in('journal_entry_id', entryIds)
-      if (lineErr) throw lineErr
-
-      const now = new Date()
-      const mtdKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-
-      let assets = 0
-      let liabilities = 0
-      let equity = 0
-      let incomeMtd = 0
-      let expenseMtd = 0
-
       const monthly = new Map<string, { income: number; expense: number }>()
+      if (entryIds.length) {
+        const { data: lines, error: lineErr } = await supabase
+          .from('journal_lines')
+          .select('journal_entry_id, account_id, debit, credit')
+          .in('journal_entry_id', entryIds)
+        if (lineErr) throw lineErr
 
-      for (const line of (lines ?? []) as LineRow[]) {
-        const acctType = typeById.get(line.account_id)
-        const entryDate = entryDates.get(line.journal_entry_id)
-        if (!acctType || !entryDate) continue
-
-        const debit = Number(line.debit)
-        const credit = Number(line.credit)
-        const mk = monthKey(entryDate)
-
-        if (!monthly.has(mk)) monthly.set(mk, { income: 0, expense: 0 })
-
-        if (acctType === 'asset') assets += debit - credit
-        if (acctType === 'liability') liabilities += credit - debit
-        if (acctType === 'equity') equity += credit - debit
-        if (acctType === 'income') {
-          monthly.get(mk)!.income += credit - debit
-          if (monthKey(entryDate) === mtdKey) incomeMtd += credit - debit
-        }
-        if (acctType === 'expense') {
-          monthly.get(mk)!.expense += debit - credit
-          if (monthKey(entryDate) === mtdKey) expenseMtd += debit - credit
+        for (const line of (lines ?? []) as LineRow[]) {
+          const acctType = typeById.get(line.account_id)
+          const entryDate = entryDates.get(line.journal_entry_id)
+          if (!acctType || !entryDate) continue
+          const mk = monthKey(entryDate)
+          if (!monthly.has(mk)) monthly.set(mk, { income: 0, expense: 0 })
+          if (acctType === 'income') monthly.get(mk)!.income += Number(line.credit) - Number(line.debit)
+          if (acctType === 'expense') monthly.get(mk)!.expense += Number(line.debit) - Number(line.credit)
         }
       }
 
@@ -110,12 +98,12 @@ export function FinanceDashboardPage() {
       }))
 
       return {
-        hasJournals: true,
-        assets,
-        liabilities,
-        equity,
-        incomeMtd,
-        expenseMtd,
+        hasJournals: sfc.totalAssets !== 0 || sfc.totalLiabilities !== 0 || sfc.totalEquity !== 0 || trend.length > 0,
+        assets: sfc.totalAssets,
+        liabilities: sfc.totalLiabilities,
+        equity: sfc.totalEquity,
+        incomeMtd: mtdOps.totalRevenue,
+        expenseMtd: mtdOps.totalExpenses,
         trend,
       }
     },

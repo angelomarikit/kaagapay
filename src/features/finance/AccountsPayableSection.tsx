@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -95,6 +95,11 @@ export function AccountsPayableSection() {
     },
   })
 
+  const payRequestId = useRef(crypto.randomUUID())
+  useEffect(() => {
+    payRequestId.current = crypto.randomUUID()
+  }, [payId, payAmount, payMethod])
+
   const pay = useMutation({
     mutationFn: async () => {
       const amt = Number(payAmount)
@@ -104,11 +109,12 @@ export function AccountsPayableSection() {
         p_id: payId,
         p_amount: amt,
         p_method: payMethod,
-        p_request_id: crypto.randomUUID(),
+        p_request_id: payRequestId.current,
       })
       if (e) throw e
     },
     onSuccess: () => {
+      payRequestId.current = crypto.randomUUID()
       setPayId(null)
       setPayAmount('')
       refresh()

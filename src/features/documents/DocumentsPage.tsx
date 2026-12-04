@@ -113,9 +113,7 @@ export function DocumentsPage() {
             Upload to storage
           </Button>
           {upload.error ? <p className="text-sm text-red-600">{(upload.error as Error).message}</p> : null}
-          <p className="text-xs text-slate-500">
-            Uses Supabase bucket <code className="text-xs">{BUCKET}</code>. Run migration 013 if upload fails.
-          </p>
+          {download.error ? <p className="text-sm text-red-600">{(download.error as Error).message}</p> : null}
         </CardContent>
       </Card>
       <Card>

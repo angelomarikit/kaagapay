@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { HandCoins } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -65,6 +65,11 @@ export function ContributionsPage() {
     }
   }, [preselectMember])
 
+  const requestId = useRef(crypto.randomUUID())
+  useEffect(() => {
+    requestId.current = crypto.randomUUID()
+  }, [memberId, amount, categoryId, method, receipt, notes])
+
   const record = useMutation({
     mutationFn: async () => {
       if (!memberId) throw new Error('Select a member.')
@@ -78,12 +83,14 @@ export function ContributionsPage() {
           payment_method: method,
           receipt_reference: receipt || null,
           notes: notes || null,
+          client_request_id: requestId.current,
         },
       })
       if (error) throw error
       return data
     },
     onSuccess: () => {
+      requestId.current = crypto.randomUUID()
       setOpen(false)
       setMemberId('')
       setAmount('')

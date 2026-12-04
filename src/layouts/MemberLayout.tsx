@@ -91,8 +91,15 @@ export function MemberLayout() {
         <div className="m-3 mt-auto rounded-lg bg-white/10 p-4 text-xs">
           <p className="font-medium">Need Help?</p>
           <p className="mt-1 text-white/70">Contact our support team</p>
-          <Button variant="outline" size="sm" className="mt-3 w-full border-white/30 bg-white/10 text-white hover:bg-white/20">
-            Get Support
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="mt-3 w-full border-white/30 bg-white/10 text-white hover:bg-white/20"
+          >
+            <Link to="/member/services" onClick={() => setMobileOpen(false)}>
+              Get Support
+            </Link>
           </Button>
         </div>
       </aside>

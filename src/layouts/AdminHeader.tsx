@@ -15,10 +15,7 @@ export function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white">
       <div className="flex h-full items-center gap-3 px-4 lg:px-5">
-        <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" onClick={onMenuClick}>
-          <Menu className="h-5 w-5 text-navy" />
-        </Button>
-        <Button variant="ghost" size="icon" className="hidden shrink-0 lg:inline-flex" onClick={onMenuClick}>
+        <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" onClick={onMenuClick} aria-label="Open menu">
           <Menu className="h-5 w-5 text-navy" />
         </Button>
         <p className="hidden max-w-[280px] shrink-0 text-sm font-semibold text-navy xl:max-w-none">{headerTitle}</p>

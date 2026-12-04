@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
@@ -328,6 +328,11 @@ function MovementForm({
   const [date, setDate] = useState('')
   const action = actions.find((a) => a.id === actionId) ?? actions[0]
 
+  const requestId = useRef(crypto.randomUUID())
+  useEffect(() => {
+    requestId.current = crypto.randomUUID()
+  }, [actionId, accountId, amount, method, description, date])
+
   const post = useMutation({
     mutationFn: async () => {
       const amt = Number(amount)
@@ -341,12 +346,13 @@ function MovementForm({
           payment_method: method,
           description: description || action.label,
           entry_date: date || null,
-          client_request_id: crypto.randomUUID(),
+          client_request_id: requestId.current,
         },
       })
       if (error) throw error
     },
     onSuccess: () => {
+      requestId.current = crypto.randomUUID()
       setAmount('')
       setDescription('')
       onDone()

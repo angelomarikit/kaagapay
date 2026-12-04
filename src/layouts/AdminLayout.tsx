@@ -1,10 +1,19 @@
 import { useState, type ReactNode } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import { AdminHeader } from '@/layouts/AdminHeader'
 import { AdminSidebar } from '@/layouts/AdminSidebar'
+import { usePositionAccess } from '@/hooks/usePositionAccess'
+import { firstAllowedAdminPath } from '@/lib/positionAccess'
 import { isSupabaseConfigured } from '@/lib/supabase'
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const { pathname } = useLocation()
+  const { isLoading, canAccessPath, allowedModules } = usePositionAccess()
+
+  if (!isLoading && !canAccessPath(pathname)) {
+    return <Navigate to={firstAllowedAdminPath(allowedModules)} replace />
+  }
 
   return (
     <div className="flex min-h-screen bg-surface">

@@ -27,7 +27,9 @@ with checks (migration, object, present) as (
     ('034', 'function scan_driver_qr',         exists (select 1 from pg_proc where proname = 'scan_driver_qr' and pronamespace = 'public'::regnamespace)),
     ('034', 'table member_positions',          to_regclass('public.member_positions') is not null),
     ('035', 'table dispatch_locations',        to_regclass('public.dispatch_locations') is not null),
-    ('035', 'function create_driver_for_login', to_regprocedure('public.create_driver_for_login(uuid,text,text)') is not null)
+    ('035', 'function create_driver_for_login', to_regprocedure('public.create_driver_for_login(uuid,text,text)') is not null),
+    ('036', 'table position_module_access',     to_regclass('public.position_module_access') is not null),
+    ('036', 'function my_position_access',      to_regprocedure('public.my_position_access()') is not null)
 )
 select migration, object, present
 from checks

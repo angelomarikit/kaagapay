@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Bus, FileText, IdCard, Loader2, Route, Search, Users, Wallet, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { adminNavigation, type NavItem } from '@/config/navigation'
+import { usePositionAccess } from '@/hooks/usePositionAccess'
 import { formatDispatchRoute } from '@/lib/dispatchLocation'
 import { supabase } from '@/lib/supabase'
 
@@ -38,6 +39,7 @@ function safeFilterTerm(raw: string): string {
 
 export function AdminGlobalSearch({ placeholder }: { placeholder: string }) {
   const navigate = useNavigate()
+  const { canAccessPath } = usePositionAccess()
   const containerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -63,7 +65,7 @@ export function AdminGlobalSearch({ placeholder }: { placeholder: string }) {
   const pageHits: SearchHit[] = useMemo(() => {
     if (!term) return []
     return ALL_PAGES.filter(
-      (p) => p.title.toLowerCase().includes(term) || p.group.toLowerCase().includes(term),
+      (p) => canAccessPath(p.href) && (p.title.toLowerCase().includes(term) || p.group.toLowerCase().includes(term)),
     )
       .slice(0, 5)
       .map((p) => ({
@@ -73,7 +75,7 @@ export function AdminGlobalSearch({ placeholder }: { placeholder: string }) {
         subtitle: p.group,
         href: p.href,
       }))
-  }, [term])
+  }, [term, canAccessPath])
 
   const clean = safeFilterTerm(debounced)
   const { data: recordHits = [], isFetching } = useQuery({

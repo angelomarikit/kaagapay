@@ -385,4 +385,207 @@ describe('migrations 001-035 on a fresh database', () => {
     const memberLogin = await makeUser('plain-member@test', 'member')
     await as(memberLogin)
     expect(await rpc(`select 1 from public.dispatch_locations`)).toHaveLength(0)
-  })})
+  })
+
+  it('036_position_access seeds CDA/Financial Expert defaults, scopes officers, and keeps super admin unrestricted', async () => {
+    await asOwner()
+    const seeded = await rpc<{ position_code: string; module_key: string; can_access: boolean }>(
+      `select position_code, module_key, can_access from public.position_module_access`,
+    )
+    const allowedFor = (code: string) =>
+      seeded.filter((r) => r.position_code === code && r.can_access).map((r) => r.module_key).sort()
+
+    // Financial Expert segregation of duties checks
+    expect(allowedFor('MGR_BOOKKEEPER')).toEqual(
+      ['dashboard', 'documents', 'finance', 'inventory', 'operations', 'payroll', 'reports'],
+    )
+    expect(allowedFor('MGR_CASHIER')).toEqual(['collections', 'dashboard', 'finance', 'loans', 'membership'])
+    expect(allowedFor('BOD_TREASURER')).toEqual([
+      'collections',
+      'dashboard',
+      'documents',
+      'finance',
+      'loans',
+      'operations',
+      'reports',
+    ])
+    expect(allowedFor('AUD_CHAIR')).toEqual([
+      'dashboard',
+      'documents',
+      'finance',
+      'loans',
+      'membership',
+      'operations',
+      'reports',
+    ])
+    // No position gets admin_settings by default (only Super Admin with no position)
+    expect(seeded.filter((r) => r.module_key === 'admin_settings' && r.can_access)).toHaveLength(0)
+
+    // Admin with no active position stays unrestricted
+    const superAdmin = await makeUser('super-admin-pos@test', 'staff')
+    await as(superAdmin)
+    const adminAccess = (
+      await rpc<{ j: { unrestricted: boolean; modules: string[] } }>(`select public.my_position_access() as j`)
+    )[0].j
+    expect(adminAccess.unrestricted).toBe(true)
+    expect(adminAccess.modules).toContain('admin_settings')
+
+    // Staff user linked to a member holding MGR_BOOKKEEPER gets scoped modules
+    await asOwner()
+    const bkUser = await makeUser('bookkeeper-pos@test', 'staff')
+    const bkMemberId = uuid()
+    await rpc(
+      `insert into public.members (id, user_id, member_code, full_name, status)
+       values ($1, $2, 'MEM-BK-01', 'Bela Bookkeeper', 'active')`,
+      [bkMemberId, bkUser],
+    )
+    await rpc(
+      `insert into public.member_positions (member_id, position_code)
+       values ($1, 'MGR_BOOKKEEPER')`,
+      [bkMemberId],
+    )
+
+    await as(bkUser)
+    const bkAccess = (
+      await rpc<{ j: { unrestricted: boolean; positions: string[]; modules: string[] } }>(
+        `select public.my_position_access() as j`,
+      )
+    )[0].j
+    expect(bkAccess.unrestricted).toBe(false)
+    expect(bkAccess.positions).toEqual(['MGR_BOOKKEEPER'])
+    expect([...bkAccess.modules].sort()).toEqual([
+      'dashboard',
+      'documents',
+      'finance',
+      'inventory',
+      'operations',
+      'payroll',
+      'reports',
+    ])
+
+    // Bookkeeper cannot escalate their own privileges via RPC
+    await expect(
+      rpc(`select public.set_position_module_access('MGR_BOOKKEEPER', 'admin_settings', true)`),
+    ).rejects.toThrow(/unauthorized/i)
+
+    // Admin grants fleet access to MGR_BOOKKEEPER via audited RPC
+    await as(superAdmin)
+    await rpc(`select public.set_position_module_access('MGR_BOOKKEEPER', 'fleet', true)`)
+    const auditHit = await rpc<{ action: string }>(
+      `select action from public.audit_logs where action = 'set_position_module_access' and metadata->>'position_code' = 'MGR_BOOKKEEPER'`,
+    )
+    expect(auditHit).toHaveLength(1)
+
+    await as(bkUser)
+    const bkUpdated = (
+      await rpc<{ j: { modules: string[] } }>(`select public.my_position_access() as j`)
+    )[0].j
+    expect(bkUpdated.modules).toContain('fleet')
+
+    // Non-staff member cannot modify position access
+    await asOwner()
+    const plainMember = await makeUser('nonstaff-pos@test', 'member')
+    await as(plainMember)
+    await expect(
+      rpc(`select public.set_position_module_access('MGR_BOOKKEEPER', 'admin_settings', true)`),
+    ).rejects.toThrow(/unauthorized/i)
+  })
+
+  it('cleanup_trial_data.sql removes trial input but keeps accounts and master data', async () => {
+    await asOwner()
+    const keep = async (sql: string) => Number((await rpc<{ n: string }>(sql))[0].n)
+    const membersBefore = await keep(`select count(*)::text n from public.members`)
+    const driversBefore = await keep(`select count(*)::text n from public.drivers`)
+    const vehiclesBefore = await keep(`select count(*)::text n from public.vehicles`)
+    const accountsBefore = await keep(`select count(*)::text n from public.profiles`)
+    const coaBefore = await keep(`select count(*)::text n from public.chart_of_accounts`)
+    const settingsBefore = await keep(`select count(*)::text n from public.system_settings`)
+    const positionsBefore = await keep(`select count(*)::text n from public.coop_positions`)
+    const memberPositionsBefore = await keep(`select count(*)::text n from public.member_positions`)
+    const auditBefore = await keep(`select count(*)::text n from public.audit_logs`)
+
+    // trial input: a fake journal entry, inventory quantity, and cash balance that describe it
+    await rpc(`insert into public.journal_entries (id, reference, entry_date, status, source_type) values ($1, 'TEST-001', current_date, 'posted', 'trial')`, [uuid()])
+    await db.query(`update public.inventory_items set quantity_on_hand = 99`)
+    await db.query(`update public.cash_bank_accounts set current_balance = 12345`)
+    await db.query(`update public.fixed_assets set accumulated_depreciation = 999`)
+    await db.query(`insert into public.fiscal_periods (period, status) values ('2026-01', 'closed')`)
+
+    await db.exec(fs.readFileSync(path.join(MIGRATIONS, '../cleanup_trial_data.sql'), 'utf8'))
+
+    // transactional tables are empty
+    for (const table of [
+      'journal_entries',
+      'journal_lines',
+      'encoder_batches',
+      'encoder_batch_lines',
+      'collection_transactions',
+      'collection_items',
+      'contributions',
+      'loans',
+      'loan_applications',
+      'loan_repayments',
+      'loan_schedules',
+      'dispatches',
+      'trip_records',
+      'dispatch_boarding_scans',
+      'dispatch_boarding_tokens',
+      'fuel_transactions',
+      'operating_expenses',
+      'maintenance_records',
+      'inventory_movements',
+      'accounts_payable',
+      'accounts_receivable',
+      'budgets',
+      'payroll_runs',
+      'payroll_items',
+      'fixed_asset_depreciation',
+      'fiscal_periods',
+      'membership_applications',
+      'membership_status_history',
+      'documents',
+    ]) {
+      expect(await keep(`select count(*)::text n from public.${table}`), table).toBe(0)
+    }
+
+    // cached balances reset
+    expect(await keep(`select count(*)::text n from public.inventory_items where quantity_on_hand <> 0`)).toBe(0)
+    expect(await keep(`select count(*)::text n from public.cash_bank_accounts where current_balance <> 0`)).toBe(0)
+    expect(await keep(`select count(*)::text n from public.fixed_assets where accumulated_depreciation <> 0`)).toBe(0)
+
+    // accounts and master data untouched
+    expect(await keep(`select count(*)::text n from public.members`)).toBe(membersBefore)
+    expect(await keep(`select count(*)::text n from public.drivers`)).toBe(driversBefore)
+    expect(await keep(`select count(*)::text n from public.vehicles`)).toBe(vehiclesBefore)
+    expect(await keep(`select count(*)::text n from public.profiles`)).toBe(accountsBefore)
+    expect(await keep(`select count(*)::text n from public.chart_of_accounts`)).toBe(coaBefore)
+    expect(await keep(`select count(*)::text n from public.system_settings`)).toBe(settingsBefore)
+    expect(await keep(`select count(*)::text n from public.coop_positions`)).toBe(positionsBefore)
+    expect(await keep(`select count(*)::text n from public.member_positions`)).toBe(memberPositionsBefore)
+
+    // the cleanup itself is audited (one new audit row, old audit rows kept)
+    expect(await keep(`select count(*)::text n from public.audit_logs`)).toBe(auditBefore + 1)
+    expect(await rpc(`select action from public.audit_logs where action = 'trial_data_cleanup'`)).toHaveLength(1)
+  })
+
+  it('cleanup_trial_data.sql still works when migration 032/034 tables are missing', async () => {
+    await asOwner()
+    // simulate the live database where 032 and 034 have not been applied yet
+    await db.exec(`drop table if exists public.fixed_asset_depreciation cascade`)
+    await db.exec(`drop table if exists public.fixed_assets cascade`)
+    await db.exec(`drop table if exists public.fiscal_periods cascade`)
+    await db.exec(`drop table if exists public.encoder_batch_lines cascade`)
+    await db.exec(`drop table if exists public.encoder_batches cascade`)
+
+    const membersBefore = Number((await rpc<{ n: string }>(`select count(*)::text n from public.members`))[0].n)
+    const accountsBefore = Number((await rpc<{ n: string }>(`select count(*)::text n from public.profiles`))[0].n)
+
+    // must not raise "relation does not exist"
+    await db.exec(fs.readFileSync(path.join(MIGRATIONS, '../cleanup_trial_data.sql'), 'utf8'))
+
+    expect(await rpc<{ n: string }>(`select count(*)::text n from public.journal_entries`)).toEqual([{ n: '0' }])
+    expect(await rpc<{ n: string }>(`select count(*)::text n from public.loans`)).toEqual([{ n: '0' }])
+    expect(Number((await rpc<{ n: string }>(`select count(*)::text n from public.members`))[0].n)).toBe(membersBefore)
+    expect(Number((await rpc<{ n: string }>(`select count(*)::text n from public.profiles`))[0].n)).toBe(accountsBefore)
+  })
+})

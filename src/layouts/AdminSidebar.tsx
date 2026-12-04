@@ -1,10 +1,24 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { adminNavigation, type NavItem } from '@/config/navigation'
 import { SidebarBrand } from '@/components/branding/SidebarBrand'
+import { usePositionAccess } from '@/hooks/usePositionAccess'
 import { isNavItemActive } from '@/lib/navActive'
 import { cn } from '@/lib/utils'
+
+function filterNavByAccess(items: NavItem[], canAccessPath: (p: string) => boolean): NavItem[] {
+  const result: NavItem[] = []
+  for (const item of items) {
+    if (item.children?.length) {
+      const kids = filterNavByAccess(item.children, canAccessPath)
+      if (kids.length) result.push({ ...item, children: kids })
+    } else if (item.href && canAccessPath(item.href)) {
+      result.push(item)
+    }
+  }
+  return result
+}
 
 function collectHrefs(items: NavItem[]): string[] {
   return items.flatMap((i) => [...(i.href ? [i.href] : []), ...(i.children ? collectHrefs(i.children) : [])])
@@ -92,6 +106,9 @@ function NavLink({
 }
 
 export function AdminSidebar({ mobileOpen, onClose }: { mobileOpen?: boolean; onClose?: () => void }) {
+  const { canAccessPath } = usePositionAccess()
+  const visibleNav = useMemo(() => filterNavByAccess(adminNavigation, canAccessPath), [canAccessPath])
+
   return (
     <>
       {mobileOpen ? (
@@ -112,7 +129,7 @@ export function AdminSidebar({ mobileOpen, onClose }: { mobileOpen?: boolean; on
           <SidebarBrand portal="admin" />
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto p-3 text-[13px]" onClick={() => onClose?.()}>
-          {adminNavigation.map((item) => (
+          {visibleNav.map((item) => (
             <NavLink key={item.title} item={item} />
           ))}
         </nav>

@@ -16,6 +16,7 @@ import {
   Route,
   Settings,
   Shield,
+  ShieldCheck,
   Truck,
   Users,
   Wallet,
@@ -116,6 +117,7 @@ export const adminNavigation: NavItem[] = [
   { title: 'Document Management', href: '/admin/documents', icon: FileText },
   { title: 'Reports & Analytics', href: '/admin/reports', icon: BarChart3 },
   { title: 'User & Access Management', href: '/admin/users', icon: Shield },
+  { title: 'Officer & Position Access', href: '/admin/position-access', icon: ShieldCheck },
   { title: 'User Guides', href: '/admin/user-guides', icon: BookOpen },
   { title: 'Settings', href: '/admin/settings', icon: Settings },
 ]

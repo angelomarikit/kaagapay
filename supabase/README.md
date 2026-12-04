@@ -42,8 +42,9 @@ Execute SQL files in `migrations/` **in numeric order** using the Supabase SQL E
 35. `034_encoder_positions_qr.sql` (run as a **second, separate query** — encoder role and daily books, cash funds, encoder categories, member withdrawals, loan release deductions, officers and positions, permanent driver QR, and a security fix that stops users from editing their own account type)
 
 36. `035_dispatch_locations_driver_portal.sql` (run as its own query after 034 — Cavite locations list plus typed origin/destination on dispatches, drivers found through their linked member, driver read access to their vehicle and its service history, and "Create driver profile" for a login set to driver)
+37. `036_position_access.sql` (run as its own query after 035 — per-position Admin Portal module access matrix with CDA/Financial Expert segregation-of-duties defaults, audited toggle RPC, and `my_position_access()`)
 
-Run 028 (both parts) first, then 029 → 032 in order, then 033, 034 and 035, each as its own query. After 032: set up staff/dispatcher/driver accounts, enter opening balances under **Operations → Opening Balances** (tag member lines so member balances start correctly), and set provision and payroll rates under **Settings**. See `docs/FINANCIAL_EXPERT.md` for the accounting rules behind these files.
+Run 028 (both parts) first, then 029 → 032 in order, then 033, 034, 035 and 036, each as its own query. After 032: set up staff/dispatcher/driver accounts, enter opening balances under **Operations → Opening Balances** (tag member lines so member balances start correctly), and set provision and payroll rates under **Settings**. See `docs/FINANCIAL_EXPERT.md` for the accounting rules behind these files.
 
 ### Not sure what is already in your database?
 
@@ -52,9 +53,15 @@ Run `diagnose_029_034.sql` in the SQL Editor. It only reads, and lists which of 
 - 032 was never run, or stopped part-way (a failed query rolls back everything in it, so the function is simply absent). Run 029 → 032 in order and read each result for an error.
 - All of them ran but the API still has the old list of functions. Run `notify pgrst, 'reload schema';`.
 
+## Cleaning trial / test data
+
+`cleanup_trial_data.sql` (next to this README) removes only the rows entered during testing: journal entries and lines, encoder batches, POS collections, contributions, loans and repayments, dispatches and trip records, boarding scans, fuel, expenses, maintenance, inventory movements, payables, budgets, payroll, depreciation schedules, month locks, membership applications and document rows. Cached balances that described those rows (inventory quantities, cash balances, accumulated depreciation) are reset to 0.
+
+It keeps everything that is not trial input: login accounts, members, drivers, vehicles, employees, chart of accounts, account maps, settings, officer positions, dispatch locations, and the audit log. It runs in a single transaction and leaves one `trial_data_cleanup` audit entry. After running it, re-enter Opening Balances, set the provision / payroll rates in Settings, and check the Operations Inbox. Uploaded files in the `member-docs` storage bucket are not deleted by SQL — empty that bucket in Dashboard → Storage if any were uploaded during testing.
+
 ## Local SQL checks
 
-`npx vitest run supabase/tests` applies every migration to a throw-away in-memory Postgres and tests the money, access and QR rules. It does not touch your Supabase project.
+`npx vitest run supabase/tests` applies every migration to a throw-away in-memory Postgres and tests the money, access and QR rules, including `cleanup_trial_data.sql`. It does not touch your Supabase project.
 
 ## If a migration says “relation already exists”
 

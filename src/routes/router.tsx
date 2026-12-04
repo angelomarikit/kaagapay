@@ -36,6 +36,7 @@ import { DocumentsPage } from '@/features/documents/DocumentsPage'
 import { InventoryPage } from '@/features/inventory/InventoryPage'
 import { PayrollPage } from '@/features/payroll/PayrollPage'
 import { UsersPage } from '@/features/users/UsersPage'
+import { PositionAccessPage } from '@/features/users/PositionAccessPage'
 import { MemberDashboard } from '@/features/member/MemberDashboard'
 import { MemberSubPage } from '@/features/member/MemberSubPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
@@ -176,6 +177,7 @@ export const router = createBrowserRouter([
           { path: '/admin/inventory', element: <AdminShell><InventoryPage /></AdminShell> },
           { path: '/admin/documents', element: <AdminShell><DocumentsPage /></AdminShell> },
           { path: '/admin/users', element: <AdminShell><UsersPage /></AdminShell> },
+          { path: '/admin/position-access', element: <AdminShell><PositionAccessPage /></AdminShell> },
           { path: '/admin/user-guides', element: <AdminShell><UserGuidesPage /></AdminShell> },
         ],
       },

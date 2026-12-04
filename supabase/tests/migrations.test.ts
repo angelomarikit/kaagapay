@@ -491,6 +491,84 @@ describe('migrations 001-035 on a fresh database', () => {
     ).rejects.toThrow(/unauthorized/i)
   })
 
+  it('037_standing_dispatch_daily_trips supports standing dispatches, daily QR counts, range summary, manual edits, and admin delete', async () => {
+    await asOwner()
+    // also proves 037 is idempotent (and restores 037 after the 035 re-run test above)
+    await db.exec(fs.readFileSync(path.join(MIGRATIONS, '037_standing_dispatch_daily_trips.sql'), 'utf8'))
+    const drv = (await rpc<{ id: string }>(`insert into public.drivers (full_name) values ('Standing Driver') returning id`))[0].id
+    const qr = (await rpc<{ qr_code: string }>(`select qr_code from public.drivers where id = $1`, [drv]))[0].qr_code
+    const veh = (await rpc<{ id: string }>(`insert into public.vehicles (plate_number, model) values ('STD-037', 'Modern Jeep') returning id`))[0].id
+
+    // Create standing dispatch WITHOUT scheduled_departure
+    await as(admin)
+    const created = (
+      await rpc<{ r: { dispatch_id: string; dispatch_number: string } }>(`select public.create_dispatch($1::jsonb) r`, [
+        json({ vehicle_id: veh, driver_id: drv, origin: 'Imus', destination: 'Bacoor' }),
+      ])
+    )[0].r
+    expect(created.dispatch_id).toBeTruthy()
+
+    // Duplicate standing dispatch for same driver is rejected until deleted
+    await expect(
+      rpc(`select public.create_dispatch($1::jsonb)`, [
+        json({ vehicle_id: veh, driver_id: drv, origin: 'Imus', destination: 'Kawit' }),
+      ]),
+    ).rejects.toThrow(/already has an active dispatch/i)
+
+    // Dispatcher scans QR twice -> 2 trips today
+    await as(dispatcher)
+    const scan1 = (await rpc<{ r: { trips_today: number } }>(`select public.scan_driver_qr($1) r`, [qr]))[0].r
+    const scan2 = (await rpc<{ r: { trips_today: number } }>(`select public.scan_driver_qr($1) r`, [qr]))[0].r
+    expect(scan1.trips_today).toBe(1)
+    expect(scan2.trips_today).toBe(2)
+
+    // Dispatcher manually edits trips for yesterday (missed scans) -> allowed & audited
+    await rpc(`select public.set_dispatch_daily_trips($1, '2026-12-01'::date, 5, 'Missed QR scans')`, [created.dispatch_id])
+
+    // Admin manually edits trips for another date -> allowed & audited
+    await as(admin)
+    await rpc(`select public.set_dispatch_daily_trips($1, '2026-12-02'::date, 4, 'Manual correction')`, [created.dispatch_id])
+
+    const summary = (
+      await rpc<{ j: { trips_in_range: number; dispatches: { id: string; trips_in_range: number; trips_today: number }[] } }>(
+        `select public.dispatch_trip_summary('2026-12-01'::date, '2026-12-02'::date) as j`,
+      )
+    )[0].j
+    const row = summary.dispatches.find((d) => d.id === created.dispatch_id)
+    expect(row?.trips_in_range).toBe(9)
+    expect(row?.trips_today).toBe(2)
+
+    // Plain member cannot edit trips or delete dispatch
+    await asOwner()
+    const memberUser = await makeUser('member-037@test', 'member')
+    await as(memberUser)
+    await expect(
+      rpc(`select public.set_dispatch_daily_trips($1, '2026-12-01'::date, 99, null)`, [created.dispatch_id]),
+    ).rejects.toThrow(/unauthorized/i)
+
+    // Dispatcher CANNOT delete dispatch (Admin/Staff only)
+    await as(dispatcher)
+    await expect(rpc(`select public.delete_dispatch($1)`, [created.dispatch_id])).rejects.toThrow(/unauthorized/i)
+
+    // Admin CAN delete dispatch, cascading daily trips and writing audit log
+    await as(admin)
+    await rpc(`select public.delete_dispatch($1)`, [created.dispatch_id])
+    await asOwner()
+    expect(await rpc(`select 1 from public.dispatches where id = $1`, [created.dispatch_id])).toHaveLength(0)
+    expect(await rpc(`select 1 from public.dispatch_daily_trips where dispatch_id = $1`, [created.dispatch_id])).toHaveLength(0)
+    expect(await rpc(`select 1 from public.audit_logs where action = 'delete_dispatch' and entity_id = $1`, [created.dispatch_id])).toHaveLength(1)
+    expect(await rpc(`select 1 from public.audit_logs where action = 'adjust_daily_trips' and entity_id = $1`, [created.dispatch_id])).toHaveLength(2)
+
+    // After deletion, driver & vehicle can be reassigned cleanly
+    await as(admin)
+    const reassigned = (
+      await rpc<{ r: { dispatch_id: string } }>(`select public.create_dispatch($1::jsonb) r`, [
+        json({ vehicle_id: veh, driver_id: drv, origin: 'Imus', destination: 'Dasmariñas' }),
+      ])
+    )[0].r
+    expect(reassigned.dispatch_id).toBeTruthy()
+  })
+
   it('cleanup_trial_data.sql removes trial input but keeps accounts and master data', async () => {
     await asOwner()
     const keep = async (sql: string) => Number((await rpc<{ n: string }>(sql))[0].n)

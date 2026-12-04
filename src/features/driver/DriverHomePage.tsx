@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Bus, CalendarClock, Gauge, MapPin, QrCode, Route as RouteIcon, Truck, Users, Wallet, Coins } from 'lucide-react'
+import { Bus, Calendar, CalendarClock, Coins, Gauge, MapPin, QrCode, Route as RouteIcon, Truck, Wallet } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,20 +9,18 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { formatDispatchRoute } from '@/lib/dispatchLocation'
 import { DriverNotLinked } from '@/features/driver/DriverNotLinked'
 import { useMyDriver } from '@/features/driver/useMyDriver'
-import { statusVariant, summarizeTrips, useMyDispatches } from '@/features/driver/useMyDispatches'
+import { summarizeDailyTrips, useMyDailyTrips, useMyDispatches } from '@/features/driver/useMyDispatches'
 
 export function DriverHomePage() {
   const { driver, isLoading, error } = useMyDriver()
   const { data: dispatches = [] } = useMyDispatches(driver?.driver_id)
+  const { data: dailyTrips = [] } = useMyDailyTrips(driver?.driver_id)
 
   const current = useMemo(
-    () =>
-      dispatches.find((d) => d.status === 'ongoing') ??
-      [...dispatches].filter((d) => d.status === 'scheduled').sort((a, b) => a.scheduled_departure.localeCompare(b.scheduled_departure))[0] ??
-      null,
+    () => dispatches.find((d) => d.status === 'ongoing' || d.status === 'scheduled') ?? dispatches[0] ?? null,
     [dispatches],
   )
-  const totals = useMemo(() => summarizeTrips(dispatches), [dispatches])
+  const totals = useMemo(() => summarizeDailyTrips(dailyTrips), [dailyTrips])
 
   if (isLoading) return <p className="text-sm text-slate-600">Loading your driver profile…</p>
   if (!driver) return <DriverNotLinked message={error?.message} />
@@ -31,7 +29,7 @@ export function DriverHomePage() {
     <div>
       <PageHeader
         title={`Hello, ${driver.full_name.split(' ')[0]}`}
-        description="Your trips, your vehicle and your personal QR. Your member pages are in the menu on the left."
+        description="Your default dispatch, daily trip counts, vehicle, and personal QR."
         icon={<Gauge className="h-7 w-7" />}
         actions={
           <Button asChild>
@@ -45,9 +43,9 @@ export function DriverHomePage() {
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Trips today" value={String(totals.tripsToday)} icon={CalendarClock} />
-        <KpiCard label="Upcoming" value={String(totals.upcoming)} icon={RouteIcon} iconClassName="bg-purple-50 text-purple-700" />
-        <KpiCard label="Completed this month" value={String(totals.completedThisMonth)} icon={Bus} iconClassName="bg-green-50 text-green-700" />
-        <KpiCard label="Passengers this month" value={String(totals.passengersThisMonth)} icon={Users} iconClassName="bg-amber-50 text-amber-700" />
+        <KpiCard label="Trips this month" value={String(totals.tripsThisMonth)} icon={Bus} iconClassName="bg-green-50 text-green-700" />
+        <KpiCard label="Days driven (month)" value={String(totals.activeDaysThisMonth)} icon={Calendar} iconClassName="bg-purple-50 text-purple-700" />
+        <KpiCard label="Total logged trips" value={String(totals.totalAllTime)} icon={RouteIcon} iconClassName="bg-amber-50 text-amber-700" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -55,7 +53,7 @@ export function DriverHomePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Bus className="h-5 w-5 text-brand-blue" />
-              {current ? (current.status === 'ongoing' ? 'Trip in progress' : 'Next trip') : 'Current trip'}
+              Default dispatch assignment
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -63,8 +61,8 @@ export function DriverHomePage() {
               <>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-navy">{current.dispatch_number}</span>
-                  <Badge variant={statusVariant(current.status)}>{current.status}</Badge>
-                  <Badge>Passengers: {current.passenger_count ?? 0}</Badge>
+                  <Badge variant="success">Active</Badge>
+                  <Badge variant="info">Trips today: {totals.tripsToday}</Badge>
                 </div>
                 <p className="flex items-center gap-2 text-base font-medium text-navy">
                   <MapPin className="h-4 w-4 text-brand-blue" />
@@ -74,16 +72,15 @@ export function DriverHomePage() {
                   Vehicle: <strong>{current.vehicles?.plate_number ?? '—'}</strong>
                   {current.vehicles?.model ? ` (${current.vehicles.model})` : ''}
                 </p>
-                <p className="text-slate-600">Departure: {new Date(current.scheduled_departure).toLocaleString()}</p>
                 <div className="pt-2">
                   <Button asChild variant="outline">
-                    <Link to="/driver/qr">Open boarding QR</Link>
+                    <Link to="/driver/qr">Open driver QR</Link>
                   </Button>
                 </div>
               </>
             ) : (
               <p className="text-slate-600">
-                No scheduled or ongoing dispatch yet. When the dispatcher assigns you a trip, it shows up here.
+                No default dispatch assigned yet. When the office assigns your vehicle and route, it will show up here.
               </p>
             )}
           </CardContent>

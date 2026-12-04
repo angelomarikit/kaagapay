@@ -48,6 +48,7 @@ declare
     'loan_applications',
     'trip_records',
     'dispatches',
+    'dispatch_daily_trips',
     'dispatch_boarding_scans',
     'dispatch_boarding_tokens',
     'fuel_transactions',

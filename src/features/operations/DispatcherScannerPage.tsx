@@ -1,17 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Html5Qrcode } from 'html5-qrcode'
-import { Camera, Hash, ScanLine, Users } from 'lucide-react'
+import { Camera, Hash, Pencil, Route as RouteIcon, ScanLine, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { KpiCard } from '@/components/shared/KpiCard'
 import { classifyScannedQr, type ScannedQr } from '@/lib/dispatchQr'
+import { formatDispatchRoute } from '@/lib/dispatchLocation'
 import { relationOne } from '@/lib/supabaseRelation'
 import { supabase } from '@/lib/supabase'
 
 const SCANNER_ELEMENT_ID = 'dispatcher-qr-reader'
+
+function localTodayKey(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
 
 type ScanResult = {
   dispatch_number: string
@@ -23,26 +30,42 @@ type ScanResult = {
   trips_today?: number
 }
 
+type TodayDispatchRow = {
+  id: string
+  dispatch_number: string
+  vehicle_plate: string | null
+  driver_name: string | null
+  route_name: string | null
+  origin: string | null
+  destination: string | null
+  trips_today: number
+}
+
+type TodaySummary = {
+  trips_today: number
+  active_dispatches: number
+  scans_today: number
+  dispatches: TodayDispatchRow[]
+}
+
 export function DispatcherScannerPage() {
   const qc = useQueryClient()
+  const [todayKey] = useState(localTodayKey)
   const [manualToken, setManualToken] = useState('')
   const [lastScan, setLastScan] = useState<ScanResult | null>(null)
   const [scanMessage, setScanMessage] = useState<string | null>(null)
   const [scanError, setScanMessageError] = useState<string | null>(null)
   const [cameraOn, setCameraOn] = useState(false)
+  const [editRow, setEditRow] = useState<{ id: string; driver: string; count: string; reason: string } | null>(null)
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const cooldownRef = useRef(0)
 
-  const { data: stats } = useQuery({
-    queryKey: ['dispatch-boarding-stats'],
+  const { data: todaySummary } = useQuery({
+    queryKey: ['dispatch-trip-summary', todayKey, todayKey],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('dispatch_boarding_stats', { p_day: new Date().toISOString().slice(0, 10) })
+      const { data, error } = await supabase.rpc('dispatch_trip_summary', { p_from: todayKey, p_to: todayKey })
       if (error) throw error
-      return data as {
-        scans_today: number
-        passengers_boarded_today: number
-        dispatches_today: number
-      }
+      return data as TodaySummary
     },
     refetchInterval: 10000,
   })
@@ -91,11 +114,13 @@ export function DispatcherScannerPage() {
     onSuccess: (data) => {
       setScanMessageError(null)
       setLastScan(data)
+      const tripCount = data.trips_today ?? data.passenger_count
       setScanMessage(
         data.driver_name
-          ? `${data.driver_name} · ${data.vehicle_plate ?? 'no plate'} · ${data.dispatch_number} (trip ${data.trips_today ?? 1} today) — count ${data.passenger_count}.`
-          : `Counted — ${data.dispatch_number} now at ${data.passenger_count} passenger(s).`,
+          ? `${data.driver_name} · ${data.vehicle_plate ?? 'no plate'} · ${data.route_name ?? data.dispatch_number} — Trip #${tripCount} today.`
+          : `Logged — ${data.dispatch_number} now at ${tripCount} trip(s) today.`,
       )
+      qc.invalidateQueries({ queryKey: ['dispatch-trip-summary'] })
       qc.invalidateQueries({ queryKey: ['dispatch-boarding-stats'] })
       qc.invalidateQueries({ queryKey: ['dispatch-boarding-recent'] })
       qc.invalidateQueries({ queryKey: ['dispatches'] })
@@ -104,6 +129,28 @@ export function DispatcherScannerPage() {
       setScanMessage(null)
       setScanMessageError(e.message)
     },
+  })
+
+  const saveEdit = useMutation({
+    mutationFn: async () => {
+      if (!editRow) return
+      const n = Number.parseInt(editRow.count, 10)
+      if (!Number.isFinite(n) || n < 0) throw new Error('Enter a valid trip count.')
+      const { error } = await supabase.rpc('set_dispatch_daily_trips', {
+        p_dispatch_id: editRow.id,
+        p_trip_date: todayKey,
+        p_trip_count: n,
+        p_reason: editRow.reason.trim() || 'Manual adjustment from scanner',
+      })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      setEditRow(null)
+      setScanMessageError(null)
+      qc.invalidateQueries({ queryKey: ['dispatch-trip-summary'] })
+      qc.invalidateQueries({ queryKey: ['dispatch-daily-logs'] })
+    },
+    onError: (e: Error) => setScanMessageError(e.message),
   })
 
   const handlePayload = useCallback(
@@ -161,20 +208,17 @@ export function DispatcherScannerPage() {
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-3">
-        <KpiCard label="Scans today" value={String(stats?.scans_today ?? '—')} icon={ScanLine} />
-        <KpiCard
-          label="Passengers counted"
-          value={String(stats?.passengers_boarded_today ?? '—')}
-          icon={Users}
-          iconClassName="bg-green-50 text-green-700"
-        />
-        <KpiCard label="Active dispatches" value={String(stats?.dispatches_today ?? '—')} icon={Camera} />
+        <KpiCard label="Trips today" value={String(todaySummary?.trips_today ?? 0)} icon={RouteIcon} iconClassName="bg-green-50 text-green-700" />
+        <KpiCard label="QR scans today" value={String(todaySummary?.scans_today ?? 0)} icon={ScanLine} />
+        <KpiCard label="Active dispatches" value={String(todaySummary?.active_dispatches ?? 0)} icon={Truck} />
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Scan driver QR</CardTitle>
-          <p className="text-xs text-slate-500">Scan the driver&apos;s printed QR to log the trip. Each successful scan adds 1 to that dispatch&apos;s count and starts the trip if needed.</p>
+          <p className="text-xs text-slate-500">
+            Scan the driver&apos;s printed QR each time they complete a trip. Each scan adds +1 trip to their default dispatch for today.
+          </p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div id={SCANNER_ELEMENT_ID} className="overflow-hidden rounded-lg border border-slate-200 bg-black/5" />
@@ -218,10 +262,89 @@ export function DispatcherScannerPage() {
           {scanError ? <p className="text-sm text-red-600">{scanError}</p> : null}
           {lastScan ? (
             <p className="text-xs text-slate-500">
-              Last: {lastScan.dispatch_number} · count {lastScan.passenger_count} ·{' '}
+              Last: {lastScan.dispatch_number} · Trip #{lastScan.trips_today ?? lastScan.passenger_count} ·{' '}
               {new Date(lastScan.scanned_at).toLocaleTimeString()}
             </p>
           ) : null}
+        </CardContent>
+      </Card>
+
+      {/* Today's trip counts with quick human-error correction */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Today&apos;s trips by driver ({todayKey})</CardTitle>
+          <p className="text-xs text-slate-500">Forgot to scan a driver&apos;s QR? Tap Edit to adjust their trip count for today.</p>
+        </CardHeader>
+        <CardContent className="space-y-3 p-0">
+          {editRow ? (
+            <div className="mx-4 mb-2 rounded-lg border border-brand-blue/30 bg-blue-50/40 p-3">
+              <p className="mb-2 text-sm font-medium text-navy">Edit today&apos;s trips — {editRow.driver}</p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <Input
+                  type="number"
+                  min={0}
+                  max={500}
+                  className="bg-white"
+                  value={editRow.count}
+                  onChange={(e) => setEditRow({ ...editRow, count: e.target.value })}
+                />
+                <Input
+                  className="bg-white sm:col-span-2"
+                  placeholder="Reason (e.g. Missed QR scan)"
+                  value={editRow.reason}
+                  onChange={(e) => setEditRow({ ...editRow, reason: e.target.value })}
+                />
+              </div>
+              <div className="mt-2 flex gap-2">
+                <Button size="sm" onClick={() => saveEdit.mutate()} disabled={saveEdit.isPending}>
+                  Save
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setEditRow(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="divide-y text-sm">
+            {(todaySummary?.dispatches ?? []).length === 0 ? (
+              <p className="p-4 text-slate-500">No active default dispatches yet.</p>
+            ) : (
+              (todaySummary?.dispatches ?? []).map((d) => (
+                <div key={d.id} className="flex items-center justify-between gap-2 px-4 py-3">
+                  <div>
+                    <p className="font-medium text-navy">{d.driver_name ?? 'Driver'}</p>
+                    <p className="text-xs text-slate-500">
+                      {d.vehicle_plate ?? '—'} ·{' '}
+                      {formatDispatchRoute({
+                        origin: d.origin,
+                        destination: d.destination,
+                        routes: d.route_name ? { name: d.route_name } : null,
+                      })}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold text-brand-blue">{d.trips_today} trip(s)</span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setEditRow({
+                          id: d.id,
+                          driver: d.driver_name ?? 'Driver',
+                          count: String(d.trips_today),
+                          reason: '',
+                        })
+                      }
+                    >
+                      <Pencil className="mr-1 h-3.5 w-3.5" />
+                      Edit
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -231,7 +354,7 @@ export function DispatcherScannerPage() {
         </CardHeader>
         <CardContent className="divide-y p-0 text-sm">
           {recentScans.length === 0 ? (
-            <p className="p-4 text-slate-500">No boarding scans yet today.</p>
+            <p className="p-4 text-slate-500">No QR scans yet today.</p>
           ) : (
             recentScans.map((row) => (
               <div key={row.id} className="flex items-center justify-between px-4 py-3">
@@ -240,7 +363,7 @@ export function DispatcherScannerPage() {
                   <p className="text-xs text-slate-500">{row.dispatches?.drivers?.full_name ?? 'Driver'}</p>
                 </div>
                 <div className="text-right text-xs">
-                  <p className="font-semibold text-brand-blue">#{row.passenger_count_after}</p>
+                  <p className="font-semibold text-brand-blue">Trip #{row.passenger_count_after}</p>
                   <p className="text-slate-500">{new Date(row.scanned_at).toLocaleTimeString()}</p>
                 </div>
               </div>

@@ -29,7 +29,11 @@ with checks (migration, object, present) as (
     ('035', 'table dispatch_locations',        to_regclass('public.dispatch_locations') is not null),
     ('035', 'function create_driver_for_login', to_regprocedure('public.create_driver_for_login(uuid,text,text)') is not null),
     ('036', 'table position_module_access',     to_regclass('public.position_module_access') is not null),
-    ('036', 'function my_position_access',      to_regprocedure('public.my_position_access()') is not null)
+    ('036', 'function my_position_access',      to_regprocedure('public.my_position_access()') is not null),
+    ('037', 'table dispatch_daily_trips',       to_regclass('public.dispatch_daily_trips') is not null),
+    ('037', 'function dispatch_trip_summary',   to_regprocedure('public.dispatch_trip_summary(date,date)') is not null),
+    ('037', 'function set_dispatch_daily_trips',to_regprocedure('public.set_dispatch_daily_trips(uuid,date,integer,text)') is not null),
+    ('037', 'function delete_dispatch',         to_regprocedure('public.delete_dispatch(uuid)') is not null)
 )
 select migration, object, present
 from checks

@@ -11,6 +11,7 @@ const TASKS: { to: string; title: string; text: string; icon: LucideIcon }[] = [
   { to: '/encoder/collection', title: 'Daily Collection Report', text: 'Butaw, fees, sales and other money received today.', icon: FileSpreadsheet },
   { to: '/encoder/disbursement', title: 'Cash Disbursement', text: 'Salaries, supplies, utilities and other money paid out.', icon: Wallet },
   { to: '/encoder/members', title: 'Member Transactions', text: 'Savings, capital share, loan payments and withdrawals.', icon: Users },
+  { to: '/encoder/product-balances', title: 'Product Balances', text: 'November 2026 outstanding product balances, matching, and corrections.', icon: Wallet },
   { to: '/encoder/transfer', title: 'Fund Transfer', text: 'Move cash from one fund to another.', icon: ArrowLeftRight },
   { to: '/encoder/driver-qr', title: 'Driver QR', text: 'Print each driver’s QR for the dispatcher to scan.', icon: QrCode },
   { to: '/encoder/entries', title: 'My Entries', text: 'Check or void what you posted.', icon: ClipboardList },

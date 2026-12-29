@@ -27,6 +27,7 @@ import { DispatchDashboardPage } from '@/features/dispatch/DispatchDashboardPage
 import { CollectionsPosPage } from '@/features/collections/CollectionsPosPage'
 import { LoansDashboardPage } from '@/features/loans/LoansDashboardPage'
 import { LoanSubPage } from '@/features/loans/LoanSubPage'
+import { AdminProductBalancesPage } from '@/features/loans/AdminProductBalancesPage'
 import { FinanceDashboardPage } from '@/features/finance/FinanceDashboardPage'
 import { FinanceSubPage } from '@/features/finance/FinanceSubPage'
 import { ReportsPage } from '@/features/reports/ReportsPage'
@@ -64,6 +65,7 @@ import { EncoderLayout } from '@/layouts/EncoderLayout'
 import { EncoderHomePage } from '@/features/encoder/EncoderHomePage'
 import { EncodingSheetPage } from '@/features/encoder/EncodingSheetPage'
 import { MemberTransactionsPage } from '@/features/encoder/MemberTransactionsPage'
+import { ProductBalancesPage } from '@/features/encoder/ProductBalancesPage'
 import { FundTransferPage } from '@/features/encoder/FundTransferPage'
 import { DriverQrPrintPage } from '@/features/encoder/DriverQrPrintPage'
 import { CollectionsReportPage } from '@/features/encoder/CollectionsReportPage'
@@ -115,6 +117,7 @@ export const router = createBrowserRouter([
               { path: '/encoder/collection', element: <EncodingSheetPage kind="receipt" /> },
               { path: '/encoder/disbursement', element: <EncodingSheetPage kind="disbursement" /> },
               { path: '/encoder/members', element: <MemberTransactionsPage /> },
+              { path: '/encoder/product-balances', element: <ProductBalancesPage /> },
               { path: '/encoder/transfer', element: <FundTransferPage /> },
               { path: '/encoder/driver-qr', element: <DriverQrPrintPage /> },
               { path: '/encoder/report', element: <CollectionsReportPage /> },
@@ -151,6 +154,7 @@ export const router = createBrowserRouter([
           { path: '/admin/trips/records', element: <Navigate to="/admin/fleet/dispatch" replace /> },
           { path: '/admin/collections/pos', element: <AdminShell><CollectionsPosPage /></AdminShell> },
           { path: '/admin/loans', element: <AdminShell><LoansDashboardPage /></AdminShell> },
+          { path: '/admin/loans/product-balances', element: <AdminShell><AdminProductBalancesPage /></AdminShell> },
           { path: '/admin/loans/:section', element: <AdminShell><LoanSubPage /></AdminShell> },
           { path: '/admin/finance', element: <AdminShell><FinanceDashboardPage /></AdminShell> },
           { path: '/admin/finance/:section', element: <AdminShell><FinanceSubPage /></AdminShell> },

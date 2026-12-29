@@ -10,6 +10,7 @@ const LINKS = [
   { to: '/encoder/collection', label: 'Daily Collection' },
   { to: '/encoder/disbursement', label: 'Cash Disbursement' },
   { to: '/encoder/members', label: 'Member Transactions' },
+  { to: '/encoder/product-balances', label: 'Product Balances' },
   { to: '/encoder/transfer', label: 'Fund Transfer' },
   { to: '/encoder/driver-qr', label: 'Driver QR' },
   { to: '/encoder/report', label: 'Monthly Report' },

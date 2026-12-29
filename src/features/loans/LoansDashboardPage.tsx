@@ -49,6 +49,9 @@ export function LoansDashboardPage() {
           <TabsTrigger value="active" asChild>
             <Link to="/admin/loans/active">Active Loans</Link>
           </TabsTrigger>
+          <TabsTrigger value="product-balances" asChild>
+            <Link to="/admin/loans/product-balances">Product Balances</Link>
+          </TabsTrigger>
         </TabsList>
       </Tabs>
       <Card className="mt-4">

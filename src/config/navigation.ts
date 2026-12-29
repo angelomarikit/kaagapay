@@ -62,6 +62,7 @@ export const adminNavigation: NavItem[] = [
     icon: Wallet,
     children: [
       { title: 'Loan Dashboard', href: '/admin/loans' },
+      { title: 'Product Balances', href: '/admin/loans/product-balances' },
       { title: 'Loan Applications', href: '/admin/loans/applications' },
       { title: 'Active Loans', href: '/admin/loans/active' },
       { title: 'Repayments', href: '/admin/loans/repayments' },

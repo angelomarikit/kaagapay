@@ -8,6 +8,7 @@ describe('position access mapping', () => {
     expect(moduleForAdminPath('/admin/fleet/dispatch')).toBe('fleet')
     expect(moduleForAdminPath('/admin/collections/pos')).toBe('collections')
     expect(moduleForAdminPath('/admin/loans/applications')).toBe('loans')
+    expect(moduleForAdminPath('/admin/loans/product-balances')).toBe('loans')
     expect(moduleForAdminPath('/admin/finance/general-ledger')).toBe('finance')
     expect(moduleForAdminPath('/admin/operations/period-close')).toBe('operations')
     expect(moduleForAdminPath('/admin/payroll')).toBe('payroll')

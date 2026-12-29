@@ -44,8 +44,9 @@ Execute SQL files in `migrations/` **in numeric order** using the Supabase SQL E
 36. `035_dispatch_locations_driver_portal.sql` (run as its own query after 034 — Cavite locations list plus typed origin/destination on dispatches, drivers found through their linked member, driver read access to their vehicle and its service history, and "Create driver profile" for a login set to driver)
 37. `036_position_access.sql` (run as its own query after 035 — per-position Admin Portal module access matrix with CDA/Financial Expert segregation-of-duties defaults, audited toggle RPC, and `my_position_access()`)
 38. `037_standing_dispatch_daily_trips.sql` (run as its own query after 035/036 — standing dispatches without scheduled departure, `dispatch_daily_trips` daily counter per QR scan, date-range summary, manual trip count editing for Admin/Dispatcher, and Admin-only dispatch deletion)
+39. `038_loan_product_balances.sql` (run as its own query after 037 — 30 November 2026 outstanding product-balance tables, match/add/correct functions, and admin totals. Does not load Excel rows, does not post payments, and does not change `approve_loan_application` or `record_loan_repayment`)
 
-Run 028 (both parts) first, then 029 → 032 in order, then 033, 034, 035, 036 and 037, each as its own query. After 032: set up staff/dispatcher/driver accounts, enter opening balances under **Operations → Opening Balances** (tag member lines so member balances start correctly), and set provision and payroll rates under **Settings**. See `docs/FINANCIAL_EXPERT.md` for the accounting rules behind these files.
+Run 028 (both parts) first, then 029 → 032 in order, then 033, 034, 035, 036, 037 and 038, each as its own query. After 032: set up staff/dispatcher/driver accounts, enter opening balances under **Operations → Opening Balances** (tag member lines so member balances start correctly), and set provision and payroll rates under **Settings**. See `docs/FINANCIAL_EXPERT.md` for the accounting rules behind these files.
 
 ### Not sure what is already in your database?
 
